@@ -9,12 +9,12 @@
 #   ./gradlew build -x test
 #   docker compose up -d --build
 #
-# 밖으로 여는 포트: gateway 8080, Zipkin 9411. (서비스 선택 화면 8090은 조각 11이 들어오면 여기에 더한다)
+# 밖으로 여는 포트: gateway 8080, Zipkin 9411, 서비스 선택 화면 8090.
 # 참고용 레포(MSA-CommentEngine-reference)와 포트가 같으므로 같은 PC에서 동시에 띄우지 않는다.
 #
 # 아직 없는 본체 서비스 (조각이 병합되면 이 파일에 더한다):
 #   comment-engine  조각 5 · 7b  (밖에 열지 않음. 생성 서버 주소는 칩 compose가 환경 변수로 준다)
-#   select-screen   조각 11      (nginx, 8090)
+#                   11/29 main 기준 엔진에 HTTP 입구(/v1/comments/*)와 Actuator가 아직 없어 넣지 않음
 
 x-healthcheck: &healthcheck
   # eclipse-temurin:25-jre 에는 wget · curl 이 없어 bash 의 /dev/tcp 로 관리 포트(4004)를 부른다
@@ -61,3 +61,19 @@ services:
       - STORAGE_TYPE=mem
     ports:
       - "9411:9411"
+
+  # 서비스 선택 화면 (조각 11). 칩 카드는 칩 compose가 /cards/<칩> 으로 폴더 하나씩 꽂는다.
+  # 칩을 하나도 안 꽂으면 /cards/ 폴더가 없어 404 → 화면은 "꽂힌 서비스가 없습니다"
+  select-screen:
+    image: nginx:1.27-alpine
+    mem_limit: 64m
+    volumes:
+      - ./select-screen:/usr/share/nginx/html:ro
+      - ./select-screen/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${ENGINE_SELECT_PORT:-8090}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/config.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
