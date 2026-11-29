@@ -7,9 +7,8 @@
 # 이 칩을 뽑으려면 .env 의 COMPOSE_FILE 에서 이 파일만 뺀다. 본체 파일은 그대로다.
 #
 # 아직 없는 것 (조각이 병합되면 더한다):
-#   frontend (TETRIO 화면, 8088)            조각 11
-#   select-screen 에 칩 카드 꽂기            조각 11
 #   comment-engine 에 이 칩의 생성 서버 주소   조각 5 · 7b (그전까지는 e2e/test-gen 으로 개발)
+#   finesse-api 의 ENGINE_BASE_URL           comment-engine 이 compose에 들어올 때 (그전까지 light 는 엔진에 닿지 않음)
 
 x-healthcheck: &healthcheck
   # 본체 compose와 같은 헬스체크 (compose 파일끼리는 &이름을 같이 쓸 수 없어 한 번 더 적는다)
@@ -31,6 +30,33 @@ services:
   gateway:
     volumes:
       - ./chips/tetris/gateway.yml:/chips/tetris/gateway.yml:ro
+
+  # 본체 선택 화면에 이 칩의 카드를 꽂는다 (조각 11). 칩 꽂기: 이 한 줄
+  select-screen:
+    volumes:
+      - ./chips/tetris/select-card:/cards/tetris:ro
+
+  # TETRIO 화면 (조각 11). 모놀리식 화면 이미지 그대로 + 엔진 로고(sub_filter). 이미지 태그는 커밋 7자리로 고정
+  frontend:
+    image: pdh20020317/finesse-frontend:${TETRIS_FRONTEND_TAG:-05ad576}
+    mem_limit: 128m
+    environment:
+      - BACKEND_UPSTREAM=http://gateway:8080
+      - ENGINE_HOME_URL=${TETRIS_ENGINE_HOME_URL:-http://{host}:8090/}
+      - TZ=Asia/Seoul
+    volumes:
+      - ./chips/tetris/frontend/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./chips/tetris/frontend/engine-logo.js:/usr/share/nginx/html/engine-logo.js:ro
+    ports:
+      - "${TETRIS_FRONTEND_PORT:-8088}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || curl -fsS -o /dev/null http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      gateway:
+        condition: service_healthy   # 선택 화면에는 기대지 않음 (서로 주소로 넘기기만 함)
 
   # 화면이 부르는 API. gateway의 /api/** 가 여기로 온다 (chips/tetris/gateway.yml). 밖으로는 열지 않는다
   finesse-api:
