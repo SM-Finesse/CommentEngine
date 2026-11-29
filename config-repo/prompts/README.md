@@ -73,7 +73,7 @@ comment-engine이 llm-server `POST /v1/generate`에 보낼 `messages`를 만드�
 
 ## 6. 출처
 
-| 틀 | 원본 (`SM-Finesse/Finesse` main `3859825`) |
+| 틀 | 원본 (모놀리식 레포 main `3859825`) |
 |---|---|
 | sentence | `llm-server/app/light_comment.py` (`light-v5.6e`) `build_sentence()`, `NUMBER_RULE`, `COMMON_RULES` |
 | summary | 같은 파일 `SUMMARY_SYSTEM`, `build_summary()` |
