@@ -21,7 +21,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 
 /**
- * light 흐름 GET /api/v1/comment/{username}?scope=light — 가짜 analytics + 가짜 엔진 (지침서 3.6의 1~10, 14).
+ * light 흐름 GET /api/v1/comment/{username}?scope=light — 가짜 analytics + 가짜 엔진 (조각 8 지침서 3.6의 1~10, 14).
  * 엔진 장애(닿지 않음·회로)는 {@link EngineResilienceTest}.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -203,11 +203,8 @@ class LightCommentFlowTest {
     }
 
     @Test
-    void scope는_heavy_501_틀린_값_400_없으면_400() throws Exception {
-        HttpResponse<String> heavy = get("/api/v1/comment/abc?scope=heavy");
-        assertThat(heavy.statusCode()).isEqualTo(501);
-        assertThat(heavy.body()).isEqualTo("{\"error_code\":\"NOT_IMPLEMENTED\",\"message\":\"heavy는 아직 준비 중입니다\"}");
-
+    void scope가_틀린_값이면_400_없으면_400() throws Exception {
+        // heavy는 조각 9에서 501 자리를 스트림으로 바꿨다 — HeavyCommentFlowTest
         HttpResponse<String> bad = get("/api/v1/comment/abc?scope=abc");
         assertThat(bad.statusCode()).isEqualTo(400);
         assertThat(bad.body()).isEqualTo("{\"error_code\":\"BAD_REQUEST\",\"message\":\"scope는 light 또는 heavy만 허용됩니다: abc\"}");

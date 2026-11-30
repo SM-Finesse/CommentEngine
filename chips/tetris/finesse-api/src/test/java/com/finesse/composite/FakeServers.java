@@ -37,7 +37,12 @@ final class FakeServers {
      * (delta_comeback high · delta_app normal · session_vs_slope low).
      */
     static HttpServer analytics() {
-        return start(0, ex -> {
+        return analytics(0);
+    }
+
+    /** 포트를 정해 띄운다 (heavy 시험에서 analytics를 껐다가 같은 포트로 다시 켤 때) */
+    static HttpServer analytics(int port) {
+        return start(port, ex -> {
             String path = ex.getRequestURI().getRawPath();
             String user = path.substring(path.lastIndexOf('/') + 1);
             switch (user) {
@@ -48,7 +53,7 @@ final class FakeServers {
                          "delta_metrics":{"delta_comeback":0.2},
                          "highlight_judgement":{"ranges_version":"r","range_group":"t1","metrics":[],"picks":[]}}""");
                 case "nosuch" -> reply(ex, 404, NOT_FOUND_JSON);
-                default -> reply(ex, 200, statsWithPicks(user));
+                default -> reply(ex, 200, user.startsWith("full") ? fullStats(user) : statsWithPicks(user));
             }
         });
     }
@@ -68,6 +73,20 @@ final class FakeServers {
                 """.formatted(user, updatedAt);
     }
 
+    /** heavy 7챕터 모두 값이 있고 라이벌(닉네임 r***)이 있는 통계 — 유저명이 full로 시작할 때 */
+    static String fullStats(String user) {
+        return """
+                {"username":"%s","cold_start":false,"match_count":40,"updated_at":"%s",
+                 "rivals":{"items":[{"nickname_masked":"r***","matches":6,"wins":5,"losses":1}],"page":1,"page_size":20,"total":1},
+                 "delta_metrics":{"tr_trend_delta":12.5,
+                   "playstyle_relative":{"delta_opener":0.1,"delta_plonk":-0.2,"delta_stride":0.05,"delta_inf_ds":-0.1},
+                   "attack":{"delta_app":0.12,"delta_weighted_app":0.05},
+                   "defense":{"delta_vs_apm":-0.07,"delta_cheese_index":-14.5},
+                   "strength_split":-0.2,"comeback_rate":0.31,"comeback_rate_against":0.29,"delta_comeback":0.02,
+                   "session_vs_slope":4.6}}
+                """.formatted(user, updatedAt);
+    }
+
     // ---------------- 가짜 comment-engine ----------------
 
     enum EngineMode { OK, FAIL_APP, EMPTY_SUMMARY, ERROR }
@@ -79,6 +98,9 @@ final class FakeServers {
         volatile String retryAfter;
         final AtomicInteger hits = new AtomicInteger();
         volatile String lastBody;
+        /** section(heavy) 호출 — 받은 몸통 전부, status: failed로 답할 챕터 */
+        final List<String> sectionBodies = new java.util.concurrent.CopyOnWriteArrayList<>();
+        volatile String failSectionKey;
         HttpServer server;
 
         void reset() {
@@ -88,6 +110,8 @@ final class FakeServers {
             retryAfter = null;
             hits.set(0);
             lastBody = null;
+            sectionBodies.clear();
+            failSectionKey = null;
         }
 
         void error(int status, String code, String retryAfter) {
@@ -114,6 +138,10 @@ final class FakeServers {
         }
 
         private void handle(HttpExchange ex) throws IOException {
+            if (ex.getRequestURI().getPath().endsWith("/v1/comments/section")) {
+                handleSection(ex);
+                return;
+            }
             hits.incrementAndGet();
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             lastBody = body;
@@ -149,6 +177,17 @@ final class FakeServers {
                     + JSON.writeValueAsString(failed)
                     + ",\"checks\":{\"NUMBER\":0},\"versions\":{\"engine\":\"e1\",\"prompt\":\"p1\",\"model\":\"m1\"}}";
             reply(ex, 200, json);
+        }
+
+        /** POST /v1/comments/section — 챕터 key로 각주. failSectionKey면 status: failed */
+        private void handleSection(HttpExchange ex) throws IOException {
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            sectionBodies.add(body);
+            String key = JSON.readTree(body).path("section").path("key").asString();
+            boolean failed = key.equals(failSectionKey);
+            reply(ex, 200, "{\"text\":" + (failed ? "null" : "\"엔진 각주 " + key + ".\"")
+                    + ",\"status\":\"" + (failed ? "failed" : "ok") + "\",\"attempts\":1,"
+                    + "\"checks\":{},\"versions\":{\"engine\":\"e1\",\"prompt\":\"p1\",\"model\":\"m1\"}}");
         }
 
         private static String reversed(String items) {
