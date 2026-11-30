@@ -1,0 +1,18 @@
+{
+  "id": "sampleplayer",
+  "username": "SamplePlayer",
+  "url": "https://lichess.org/@/SamplePlayer",
+  "createdAt": 1600000000000,
+  "seenAt": 1764000000000,
+  "playTime": {"total": 360000, "tv": 0},
+  "perfs": {
+    "bullet":    {"games": 120, "rating": 1650, "rd": 60, "prog": -8},
+    "blitz":     {"games": 840, "rating": 1742, "rd": 48, "prog": 23},
+    "rapid":     {"games": 95,  "rating": 1810, "rd": 70, "prog": 5},
+    "classical": {"games": 4,   "rating": 1500, "rd": 230, "prog": 0, "prov": true},
+    "puzzle":    {"games": 3000, "rating": 2100, "rd": 80, "prog": 12},
+    "chess960":  {"games": 2000, "rating": 1600, "rd": 90, "prog": 0}
+  },
+  "count": {"all": 1080, "rated": 1050, "draw": 64, "loss": 480, "win": 520,
+            "bookmark": 0, "playing": 0, "import": 0, "me": 0}
+}
