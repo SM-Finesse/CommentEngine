@@ -297,6 +297,60 @@ class SentenceCheckerTest {
         assertThat(failed("AB가 전보다 높은 편입니다", item("AB", "A"))).isEmpty();
     }
 
+    // ---- 항목 여러 개 (summary · section)
+
+    private static final Item SECOND = new Item("k2", "응답 속도", "뜻", "-0.30", "응답 속도가 빠른 편입니다", Degree.STRONG,
+            "sufficient", List.of(), List.of("느림"));
+
+    @Test
+    void 여러_항목이면_괄호_안이_어느_항목의_값이든_통과한다() {
+        List<Item> items = List.of(item(), SECOND);
+
+        assertThat(checker.check("응답 속도가 빠른 편입니다 (-0.30)", items, TemplateKind.SECTION).failedCodes()).isEmpty();
+        assertThat(checker.check("평균 점수가 높은 편입니다 (+12.3%)", items, TemplateKind.SECTION).failedCodes()).isEmpty();
+        assertThat(checker.check("응답 속도가 빠른 편입니다 (-0.31)", items, TemplateKind.SECTION).failedCodes())
+                .containsExactly(CheckCode.NUMBER);
+    }
+
+    @Test
+    void 여러_항목_summary는_모든_label을_지운_뒤_숫자가_있으면_실패한다() {
+        Item numbered = new Item("k3", "40줄 기록", "뜻", "+1.5", "빠른 편입니다", Degree.MID, "sufficient", List.of(), List.of());
+        List<Item> items = List.of(item(), numbered);
+
+        assertThat(checker.check("평균 점수와 40줄 기록이 좋은 편입니다", items, TemplateKind.SUMMARY).failedCodes()).isEmpty();
+        assertThat(checker.check("평균 점수와 40줄 기록이 좋은 편입니다 (+1.5)", items, TemplateKind.SUMMARY).failedCodes())
+                .containsExactly(CheckCode.NUMBER);
+    }
+
+    @Test
+    void 여러_항목이면_must_not은_합집합이다() {
+        List<Item> items = List.of(item("평균 점수", "+12.3%", Degree.MID, List.of("초보")), SECOND);
+
+        assertThat(checker.check("응답 속도가 느림 쪽인 편입니다", items, TemplateKind.SECTION).failedCodes())
+                .containsExactly(CheckCode.MUST_NOT);
+        assertThat(checker.check("평균 점수가 초보 쪽인 편입니다", items, TemplateKind.SECTION).failedCodes())
+                .containsExactly(CheckCode.MUST_NOT);
+    }
+
+    @Test
+    void 여러_항목이면_강도_검사를_하지_않는다() {
+        // 첫 항목(mid)만이면 "크게"는 실패
+        assertThat(checker.check("평균 점수가 크게 오른 편입니다", List.of(item()), TemplateKind.SECTION).failedCodes())
+                .containsExactly(CheckCode.DEGREE);
+        assertThat(checker.check("평균 점수가 크게 오른 편입니다", List.of(item(), SECOND), TemplateKind.SECTION).failedCodes())
+                .isEmpty();
+    }
+
+    @Test
+    void 여러_항목이면_모든_label과_값의_외국_문자를_뺀다() {
+        Item kpi = new Item("k4", "KPI", "뜻", "12ms", "빠른 편입니다", Degree.MID, "sufficient", List.of(), List.of());
+        List<Item> items = List.of(item(), kpi);
+
+        assertThat(checker.check("평균 점수와 KPI가 좋은 편입니다 (12ms)", items, TemplateKind.SECTION).failedCodes()).isEmpty();
+        assertThat(checker.check("평균 점수와 KPI가 good 편입니다", items, TemplateKind.SECTION).failedCodes())
+                .containsExactly(CheckCode.CHARSET);
+    }
+
     // ---- 모으기
 
     @Test
