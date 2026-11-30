@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -81,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -90,7 +90,7 @@ jobs:
       - name: jar 만들기
         run: bash ./gradlew build -x test --console=plain
 
-      - name: 띄우기 (.env 의 COMPOSE_FILE = 본체 + tetris 칩)
+      - name: 띄우기 (.env 의 COMPOSE_FILE = 본체 + tetris 칩 + test-gen)
         run: docker compose up -d --build --wait --wait-timeout 240
 
       - name: gateway 경유 호출
@@ -113,6 +113,9 @@ jobs:
           echo "== 컨테이너 헬스 (관리 포트 4004의 readiness)"
           docker compose ps --format '{{.Service}} {{.Health}}' | tee /tmp/health.txt
           if grep -v -E ' healthy$|^zipkin ' /tmp/health.txt; then echo "healthy 가 아닌 서비스가 있음"; exit 1; fi
+
+      - name: 엔진 → 생성 서버 (test-gen)
+        run: bash e2e/engine-smoke.sh
 
       - name: 추적 확인 (Zipkin)
         run: python3 e2e/trace-check.py
