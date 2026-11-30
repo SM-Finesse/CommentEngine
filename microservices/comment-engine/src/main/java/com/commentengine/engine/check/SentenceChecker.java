@@ -3,9 +3,12 @@ package com.commentengine.engine.check;
 import com.commentengine.api.Item;
 import java.lang.Character.UnicodeScript;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * 모델이 돌려준 문장의 범용 검사 6종.
@@ -41,7 +44,7 @@ public final class SentenceChecker {
             boolean passed = switch (code) {
                 case FORMAT -> formatOk(sentence);
                 case NUMBER -> numberOk(sentence, item, kind);
-                case DEGREE -> !containsAny(sentence, settings.forbiddenFor(item.degree()));
+                case DEGREE -> degreeOk(sentence, item);
                 case MUST_NOT -> !containsAny(sentence, item.mustNot());
                 case LEAK -> !containsAny(sentence, settings.leakMarkers());
                 case CHARSET -> charsetOk(sentence, item);
@@ -75,13 +78,40 @@ public final class SentenceChecker {
         return !DIGIT_OR_PAREN.matcher(rest).find();
     }
 
+    /**
+     * 칩이 준 label · direction 글자를 뺀 뒤 금지 표현을 찾는다.
+     * 방향 문장 자체에 금지 표현이 있을 수 있어서다 (weak인데 "크게 흔들리지 않는 편입니다").
+     * direction은 끝 마침표를 뗀 것으로 지운다 (모델이 마침표 없이 따라 쓰거나 괄호 앞에서 끊어도 지워지게).
+     */
+    private boolean degreeOk(String text, Item item) {
+        String rest = remove(text, item.label(), withoutEndPeriod(item.direction()));
+        return !containsAny(rest, settings.forbiddenFor(item.degree()));
+    }
+
     private static boolean charsetOk(String text, Item item) {
-        // 같은 자리에서 시작하면 긴 쪽을 지운다
-        boolean labelLonger = item.label().length() >= item.valueText().length();
-        String longer = labelLonger ? item.label() : item.valueText();
-        String shorter = labelLonger ? item.valueText() : item.label();
-        String rest = text.replaceAll(Pattern.quote(longer) + "|" + Pattern.quote(shorter), " ");
+        String rest = remove(text, item.label(), item.valueText());
         return rest.codePoints().mapToObj(UnicodeScript::of).noneMatch(FOREIGN::contains);
+    }
+
+    /**
+     * 글자들을 왼쪽부터 지운다. 같은 자리에서 시작하면 긴 쪽을 지운다
+     * (label이 direction 안에 들어 있어도 direction이 통째로 지워지게). 빈 글자는 건너뛴다.
+     */
+    private static String remove(String text, String... literals) {
+        String alternatives = Arrays.stream(literals)
+                .filter(s -> s != null && !s.isEmpty())
+                .sorted(Comparator.comparingInt(String::length).reversed())
+                .map(Pattern::quote)
+                .collect(Collectors.joining("|"));
+        return alternatives.isEmpty() ? text : text.replaceAll(alternatives, " ");
+    }
+
+    private static String withoutEndPeriod(String s) {
+        String out = s == null ? "" : s.strip();
+        while (out.endsWith(".")) {
+            out = out.substring(0, out.length() - 1).stripTrailing();
+        }
+        return out;
     }
 
     /** 낱말 중 하나라도 들어 있는가 (부분 일치). 빈 낱말은 모든 문장에 걸리므로 건너뛴다 */

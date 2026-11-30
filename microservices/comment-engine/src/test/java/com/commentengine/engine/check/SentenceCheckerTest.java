@@ -175,6 +175,33 @@ class SentenceCheckerTest {
     }
 
     @Test
+    void 방향_문장에_있는_금지_표현은_셈하지_않는다() {
+        Item item = new Item("k1", "승률", "뜻", "+0.12", "승률이 크게 흔들리지 않는 편입니다", Degree.WEAK,
+                "sufficient", List.of(), List.of());
+
+        assertThat(failed("승률이 크게 흔들리지 않는 편입니다 (+0.12)", item)).isEmpty();
+        assertThat(failed("승률이 크게 떨어지는 편입니다 (+0.12)", item)).containsExactly(CheckCode.DEGREE);
+    }
+
+    @Test
+    void 방향_문장은_끝_마침표를_떼고_지운다() {
+        Item item = new Item("k1", "승률", "뜻", "+0.12", "승률이 크게 흔들리지 않는 편입니다.", Degree.WEAK,
+                "sufficient", List.of(), List.of());
+
+        assertThat(failed("승률이 크게 흔들리지 않는 편입니다 (+0.12)", item)).isEmpty();
+        assertThat(failed("승률이 크게 흔들리지 않는 편입니다.", item)).isEmpty();
+    }
+
+    @Test
+    void label이_방향_문장_안에_있어도_방향_문장을_통째로_지운다() {
+        Item item = new Item("k1", "평균 점수", "뜻", "+12.3%", "평균 점수가 크게 흔들리지 않는 편입니다", Degree.WEAK,
+                "sufficient", List.of(), List.of());
+
+        assertThat(failed("평균 점수가 크게 흔들리지 않는 편입니다 (+12.3%)", item)).isEmpty();
+        assertThat(failed("평균 점수가 크게 올랐습니다 (+12.3%)", item)).containsExactly(CheckCode.DEGREE);
+    }
+
+    @Test
     void 금지_표현을_정해_두지_않은_degree는_강도_검사를_하지_않는다() {
         SentenceChecker noDegree = new SentenceChecker(new CheckSettings(10, 40, Map.of(), LEAK_MARKERS));
         assertThat(noDegree.check("평균 점수가 크게 올랐습니다", item(), TemplateKind.SUMMARY).passed()).isTrue();
