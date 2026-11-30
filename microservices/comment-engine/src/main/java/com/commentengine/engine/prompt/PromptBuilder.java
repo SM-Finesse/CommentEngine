@@ -4,6 +4,7 @@ import com.commentengine.api.EngineContext;
 import com.commentengine.api.Item;
 import com.commentengine.api.Section;
 import com.commentengine.engine.Message;
+import com.commentengine.engine.check.Directions;
 import com.commentengine.engine.check.TemplateKind;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,7 +90,7 @@ public final class PromptBuilder {
         v.put("label", nullToEmpty(item.label()));
         v.put("meaning", nullToEmpty(item.meaning()));
         v.put("value_text", nullToEmpty(item.valueText()));
-        v.put("direction", withoutEndPeriod(item.direction()));
+        v.put("direction", Directions.withoutEndPeriod(item.direction()));
         return v;
     }
 
@@ -129,15 +130,6 @@ public final class PromptBuilder {
                 .filter(r -> r != null && !r.isBlank())
                 .map(r -> "- " + r.strip())
                 .toList());
-    }
-
-    /** 끝 마침표를 뗀다 (틀이 "{{direction}}." 처럼 붙이므로) */
-    static String withoutEndPeriod(String direction) {
-        String s = nullToEmpty(direction).strip();
-        while (s.endsWith(".")) {
-            s = s.substring(0, s.length() - 1).stripTrailing();
-        }
-        return s;
     }
 
     /** 틀 본문을 줄 단위로 채운다 */
