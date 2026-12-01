@@ -4,11 +4,16 @@ Lichess 공개 데이터로 체스 전적 지표를 계산해 엔진 계약 `POS
 목적은 "본체 코드를 한 줄도 안 고치고 칩만 꽂아도 코멘트가 나온다"는 증명입니다.
 엔진 코드는 보지 않고 `api` 모듈(계약)만 보고 만들었습니다.
 
-## 1일차 범위
+## 흐름
 
-- Lichess 데이터 받기 → 지표 계산 → 계약 `items[]` → 엔진 요청 JSON까지
-- 엔진 호출 함수(`app/engine.py`)는 만들어만 두고 부르지 않습니다 (엔진 조각 5·7b 병합 뒤 2일차)
-- `gateway.yml`, `compose.yml`, `Dockerfile`은 2일차
+```
+GET :8080/chess/api/comment/{username}
+  gateway ─(chips/chess/gateway.yml)─▶ chess-api :8093 ─┬─▶ Lichess
+                                                        └─▶ comment-engine :7001  POST /v1/comments/light
+```
+
+- 1일차: Lichess 데이터 받기 → 지표 계산 → 계약 `items[]` → 엔진 요청 JSON
+- 2일차: 엔진 호출, 화면 응답(대체 문장·대체 요약), 엔진 에러 변환, `Dockerfile`·`gateway.yml`·`compose.yml`
 
 ## 폴더
 
@@ -19,10 +24,13 @@ chess-api/
     lichess.py    Lichess 클라이언트 (타임아웃 3초, 실패는 예외 3종)
     metrics.py    지표 계산·degree·reliability
     items.py      지표 → items[] / 엔진 요청 JSON
-    engine.py     엔진 호출 함수 (2일차에 연결)
-    main.py       FastAPI 서비스
+    engine.py     엔진 호출 함수
+    main.py       FastAPI 서비스 (코멘트 경로, 화면 응답, 에러 변환)
   scripts/make_example.py   실제 Lichess로 요청 JSON 예시 만들기
   tests/
+  Dockerfile      이미지에는 app/ 과 requirements.txt 만 (tests·scripts 제외)
+gateway.yml       gateway에 /chess/api/** 경로를 꽂는 파일
+compose.yml       본체 compose에 겹쳐 쓰는 칩 서비스
 ```
 
 ## 실행
@@ -39,7 +47,26 @@ python -m uvicorn app.main:app --port 8093
 | 경로 | 내용 |
 |---|---|
 | `GET /chess/api/health` | 상태 |
-| `GET /chess/api/engine-request/{username}` | 엔진 요청 JSON (엔진은 부르지 않음) |
+| `GET /chess/api/comment/{username}` | 코멘트 (Lichess → 지표 → 엔진 → 화면 응답) |
+| `GET /chess/api/engine-request/{username}` | 엔진에 보낼 요청 JSON (엔진은 부르지 않음, QA용. 엔진이 죽어도 200) |
+
+화면 응답 (`comment`):
+
+```json
+{
+  "summary": "…",
+  "highlights": [{"key": "chess_win_rate", "label": "승률", "value_text": "54.2%", "sentence": "…"}],
+  "speed": "blitz",
+  "attempt_count": 1,
+  "source": "Lichess"
+}
+```
+
+- `highlights`는 보낸 항목 순서대로 (엔진 순서를 믿지 않고 `key`로 짝지음)
+- `sentence`: 엔진 문장. `failed[]`에 있거나 엔진 `items[]`에 없으면 칩 대체 문장 `방향 문장 (값).`
+- `summary`: 엔진 요약. `null`이거나 비면 칩 대체 요약 `체스 전적에서 눈에 띄는 점을 정리했습니다.`
+- `attempt_count`: 엔진 `items[].attempts` 중 가장 큰 값
+- 엔진 응답의 `checks`, `versions`는 로그로만
 
 테트리스 칩(`/api/**`)과 겹치지 않게 `/chess/api`로 시작합니다.
 
@@ -50,6 +77,24 @@ python -m uvicorn app.main:app --port 8093
 | `NO_METRICS` (대국 기록 없음) | 422 |
 | `SOURCE_UNAVAILABLE` (타임아웃·연결 실패·5xx·형식 오류) | 502 |
 | `SOURCE_RATE_LIMITED` (Lichess 429) | 503 + `Retry-After: 60` |
+| `LLM_UNAVAILABLE` (엔진 503·연결 안 됨, `comment`만) | 503 + `Retry-After` (엔진 값, 없으면 5) |
+| `LLM_TIMEOUT` (엔진 504) | 504 |
+| `LLM_FORMAT` (엔진 502·그 밖 5xx) | 502 |
+| `INTERNAL_ERROR` (엔진 400 등 4xx — 칩이 계약을 어긴 것, `logging.error`) | 500 |
+
+엔진이 에러로 답한 것은 다시 부르지 않습니다 (엔진 안에서 이미 다시 시도함).
+
+## 꽂기·빼기 (compose)
+
+본체 compose에 `chips/chess/compose.yml`을 겹쳐 씁니다. `.env`는 고치지 않고 PowerShell 창에서만 꽂아 봅니다.
+
+```powershell
+$env:COMPOSE_FILE = "docker-compose.yml:chips/tetris/compose.yml:e2e/test-gen/compose.yml:chips/chess/compose.yml"
+docker compose up -d --build --wait
+curl.exe http://localhost:8080/chess/api/health
+```
+
+뽑기: `$env:COMPOSE_FILE = $null` → `docker compose up -d --remove-orphans`. 생성 서버 주소(`ENGINE_SERVERS`)는 이 칩이 주지 않습니다.
 
 환경변수: `CHESS_LICHESS_TIMEOUT_SEC`(기본 3), `CHESS_LICHESS_BASE_URL`, `CHESS_ENGINE_URL`(기본 `http://localhost:7001`)
 

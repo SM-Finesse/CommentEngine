@@ -1,4 +1,4 @@
-"""엔진 호출 함수. 1일차에는 만들어만 두고 부르지 않는다 (엔진 조각 5·7b 병합 뒤 2일차에 연결).
+"""엔진 호출 함수. GET /chess/api/comment/{username} 이 부른다 (2일차).
 
 계약: POST {CHESS_ENGINE_URL}/v1/comments/light
 에러 ({error_code, message}): 400 INVALID_PAYLOAD · 502 LLM_FORMAT · 503 LLM_UNAVAILABLE(+Retry-After) · 504 LLM_TIMEOUT
@@ -37,7 +37,10 @@ def call_light(req: LightRequest, client: httpx.Client | None = None) -> dict:
         if own:
             client.close()
     if r.status_code == 200:
-        return r.json()
+        try:
+            return r.json()
+        except ValueError as e:
+            raise EngineError(502, "LLM_FORMAT", "엔진 응답이 JSON 이 아닙니다") from e
     try:
         body = r.json()
     except ValueError:
