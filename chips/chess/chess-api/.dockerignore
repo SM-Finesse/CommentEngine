@@ -1,0 +1,8 @@
+# 이미지에는 app/ 과 requirements.txt 만 들어간다 (Dockerfile COPY). 빌드 문맥에서 큰 폴더를 빼서 빌드를 빠르게
+.venv/
+tests/
+scripts/
+__pycache__/
+.pytest_cache/
+*.pyc
+example*.json
