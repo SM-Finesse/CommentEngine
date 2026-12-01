@@ -28,3 +28,28 @@ services:
     depends_on:
       comment-engine:
         condition: service_started   # 엔진이 죽어도 칩은 뜬다 (engine-request는 살아야 함)
+
+  # 본체 선택 화면에 체스 칩 카드를 꽂는다 (조각 14)
+  select-screen:
+    volumes:
+      - ./chips/chess/select-card:/cards/chess:ro
+
+  # 체스 칩 화면 (8089, 조각 14). /chess/api/ 는 gateway 로 넘긴다
+  chess-frontend:
+    image: nginx:1.27-alpine
+    mem_limit: 64m
+    environment:
+      - BACKEND_UPSTREAM=http://gateway:8080
+    volumes:
+      - ./chips/chess/frontend:/usr/share/nginx/html:ro
+      - ./chips/chess/frontend/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "${CHESS_FRONTEND_PORT:-8089}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      gateway:
+        condition: service_healthy
