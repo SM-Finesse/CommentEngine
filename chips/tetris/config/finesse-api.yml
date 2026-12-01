@@ -20,6 +20,15 @@ light:
     ttl: 10m
     max-size: 1000
 
+heavy:
+  deadline-seconds: 60        # 통계가 끝난 때부터 (설계서 7장 heavy)
+  parallel-sections: 2        # 한 번에 부르는 section 수 (생성 서버 2대)
+  ping-seconds: 10
+  chapters-file: ${CHIP_CONFIG_DIR:../config}/heavy-chapters.json
+  cache:
+    ttl: 10m
+    max-size: 1000
+
 resilience4j:
   retry:
     instances:
