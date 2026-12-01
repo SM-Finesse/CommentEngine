@@ -6,9 +6,9 @@
 #
 # 이 칩을 뽑으려면 .env 의 COMPOSE_FILE 에서 이 파일만 뺀다. 본체 파일은 그대로다.
 #
-# 아직 없는 것 (조각이 병합되면 더한다):
-#   comment-engine 에 이 칩의 생성 서버 주소   조각 5 · 7b (그전까지는 e2e/test-gen 으로 개발)
-#   finesse-api 의 ENGINE_BASE_URL           comment-engine 이 compose에 들어올 때 (그전까지 light 는 엔진에 닿지 않음)
+# 생성 서버: 기본은 시험용 test-gen (e2e/test-gen/compose.yml). 진짜 llm-server로 바꿀 때는
+#   TETRIS_GEN_SERVERS=http://<11번>:<포트>,http://<13번>:<포트>  (쉼표로 여러 대)
+# 를 .env 나 환경 변수로 주고, .env 의 COMPOSE_FILE 에서 test-gen 파일을 뺀다.
 
 x-healthcheck: &healthcheck
   # 본체 compose와 같은 헬스체크 (compose 파일끼리는 &이름을 같이 쓸 수 없어 한 번 더 적는다)
@@ -30,6 +30,11 @@ services:
   gateway:
     volumes:
       - ./chips/tetris/gateway.yml:/chips/tetris/gateway.yml:ro
+
+  # 본체 엔진에 이 칩이 쓰는 생성 서버 주소를 준다 (본체 compose의 environment에 이 줄이 더해진다)
+  comment-engine:
+    environment:
+      - ENGINE_SERVERS=${TETRIS_GEN_SERVERS:-http://test-gen:9200}
 
   # 본체 선택 화면에 이 칩의 카드를 꽂는다 (조각 11). 칩 꽂기: 이 한 줄
   select-screen:
@@ -69,6 +74,7 @@ services:
       - CONFIG_DIR=/config-repo
       - CHIP_CONFIG_DIR=/chip-config
       - ANALYTICS_BASE_URL=http://tetris-analytics:7002
+      - ENGINE_BASE_URL=http://comment-engine:7001
     volumes:
       - ./config-repo:/config-repo:ro          # 공통 설정(application.yml)만 본체 것을 같이 읽는다
       - ./chips/tetris/config:/chip-config:ro
