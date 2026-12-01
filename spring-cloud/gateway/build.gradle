@@ -9,6 +9,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     // gateway만 WebFlux (설계서 3장 [결정, 11/15]). 나머지 서비스는 WebMVC
     implementation 'org.springframework.cloud:spring-cloud-starter-gateway-server-webflux'
+    // 헬스 모으기가 하위 서비스 헬스를 부를 때 (HealthCheckConfiguration, 교재와 같음)
+    implementation 'org.springframework.boot:spring-boot-starter-webclient'
     // 분산 추적 (교재 14장). 기록은 docker 프로필에서만 Zipkin으로 보낸다 (config-repo/application.yml)
     implementation 'io.micrometer:micrometer-tracing-bridge-brave'
     implementation 'org.springframework.boot:spring-boot-starter-zipkin'
