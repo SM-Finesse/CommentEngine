@@ -9,3 +9,10 @@ spring.cloud.gateway.server.webflux:
 
 # 경로는 여기에 적지 않는다. 칩이 chips/<칩>/gateway.yml 의 app.routes.<이름> 으로 들고 온다 (ChipRoutesConfiguration).
 # comment-engine은 밖에 열지 않는 서비스라 gateway에 경로를 두지 않는다 (설계서 4장).
+
+---
+# 컨테이너 안 (docker 프로필): 본체 서비스의 헬스 주소. 칩 서비스는 칩 gateway.yml 이 더한다
+spring.config.activate.on-profile: docker
+
+app.health:
+  comment-engine: http://comment-engine:4004/actuator/health
