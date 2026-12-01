@@ -10,6 +10,10 @@ jar {
 dependencies {
     implementation project(':api')
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    // @Valid 로 계약(api 모듈의 제약)을 실제로 검사하려면 검증기가 있어야 한다. 없으면 @Valid 가 아무 일도 안 함
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // /actuator/health — compose 헬스체크가 관리 포트(4004)의 readiness 를 본다
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }

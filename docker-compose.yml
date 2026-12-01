@@ -12,9 +12,8 @@
 # 밖으로 여는 포트: gateway 8080, Zipkin 9411, 서비스 선택 화면 8090.
 # 참고용 레포(MSA-CommentEngine-reference)와 포트가 같으므로 같은 PC에서 동시에 띄우지 않는다.
 #
-# 아직 없는 본체 서비스 (조각이 병합되면 이 파일에 더한다):
-#   comment-engine  조각 5 · 7b  (밖에 열지 않음. 생성 서버 주소는 칩 compose가 환경 변수로 준다)
-#                   11/29 main 기준 엔진에 HTTP 입구(/v1/comments/*)와 Actuator가 아직 없어 넣지 않음
+# comment-engine 은 밖에 열지 않는다 (포트 없음). 칩의 서비스가 compose 안에서 http://comment-engine:7001 로 부른다.
+# 생성 서버 주소(ENGINE_SERVERS)는 칩 compose가 준다. 칩이 없으면 설정 기본값(localhost:9200)이라 생성은 못 하지만 엔진은 뜬다.
 
 x-healthcheck: &healthcheck
   # eclipse-temurin:25-jre 에는 wget · curl 이 없어 bash 의 /dev/tcp 로 관리 포트(4004)를 부른다
@@ -77,3 +76,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+
+  # 코멘트 엔진 (조각 5 · 7b). 분야를 모른다: 칩이 보낸 항목으로 프롬프트를 조립하고, 생성 서버에 보내고, 검사한다
+  comment-engine:
+    build: microservices/comment-engine
+    image: commentengine/comment-engine
+    mem_limit: 512m
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      # 엔진의 application.yml 이 이 폴더에서 application.yml · comment-engine.yml · prompts/ 를 읽는다
+      - CONFIG_DIR=/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro   # 프롬프트 틀(prompts/)도 여기. 문구를 바꾸면 restart 만 (다시 빌드 없음)
+    healthcheck: *healthcheck
+    depends_on:
+      zipkin:
+        condition: service_started
