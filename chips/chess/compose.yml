@@ -1,0 +1,30 @@
+# chess 칩의 서비스. 본체 compose에 겹쳐 쓴다 — 혼자서는 뜨지 않는다.
+# 꽂기: .env 의 COMPOSE_FILE 뒤에 :chips/chess/compose.yml  (경로는 레포 루트 기준)
+# 뽑기: 그 부분만 지운다. 본체 파일은 그대로다.
+#
+#   gateway /chess/api/** → chess-api → Lichess
+#                                     → comment-engine POST /v1/comments/light
+#
+# 생성 서버 주소(comment-engine 의 ENGINE_SERVERS)는 이 칩이 주지 않는다 (지금은 tetris 칩 compose가 줌)
+services:
+  # 본체 gateway에 이 칩의 경로 파일 하나를 꽂는다
+  gateway:
+    volumes:
+      - ./chips/chess/gateway.yml:/chips/chess/gateway.yml:ro
+
+  # 체스 API. gateway의 /chess/api/** 가 여기로 온다. 밖으로는 열지 않는다
+  chess-api:
+    build: chips/chess/chess-api
+    image: commentengine/chess-api
+    mem_limit: 256m
+    environment:
+      - CHESS_ENGINE_URL=http://comment-engine:7001
+      - TZ=Asia/Seoul
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8093/chess/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      comment-engine:
+        condition: service_started   # 엔진이 죽어도 칩은 뜬다 (engine-request는 살아야 함)
