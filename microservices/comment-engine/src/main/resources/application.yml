@@ -1,11 +1,7 @@
-server:
-  port: 7001
-
+# 설정 본문은 config-repo에 있다 (gateway와 같은 방식, Config Server는 두지 않음 — 설계서 3장).
+# 로컬 실행: 작업 폴더가 이 모듈 폴더라 ../../config-repo 를 읽는다. 다른 곳에서 띄울 때는 CONFIG_DIR 환경변수로 폴더만 바꾼다.
 spring:
-  application:
-    name: comment-engine
-
-engine:
-  gate:
-    # 생성 서버 한 대에 한 번에 들여보내는 수
-    permits: 1
+  config:
+    import:
+      - file:${CONFIG_DIR:../../config-repo}/application.yml
+      - file:${CONFIG_DIR:../../config-repo}/comment-engine.yml
