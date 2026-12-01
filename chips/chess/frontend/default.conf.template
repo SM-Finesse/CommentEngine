@@ -1,0 +1,13 @@
+# 체스 칩 화면. 정적 파일 + /chess/api/ 를 gateway 로 넘김 (BACKEND_UPSTREAM 은 compose 가 줌)
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location /chess/api/ {
+        proxy_pass ${BACKEND_UPSTREAM};
+        proxy_read_timeout 60s;     # 엔진이 문장을 만드는 시간 (칩 마감 30초 + 여유)
+    }
+
+    location = /mock-comment.json { add_header Cache-Control "no-store"; }
+}

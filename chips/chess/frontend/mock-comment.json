@@ -1,0 +1,12 @@
+{
+  "summary": "이번 분석에서 눈에 띄는 점은 승률이 절반을 조금 넘는 편이라는 것입니다. 레이팅은 기준보다 높은 편이며 최근에도 오르는 흐름이 이어지고 있습니다.",
+  "highlights": [
+    { "key": "chess_win_rate", "label": "승률", "value_text": "54.2%", "sentence": "승률이 절반을 넘는 편으로 이긴 대국이 진 대국보다 많습니다 (54.2%)" },
+    { "key": "chess_draw_rate", "label": "무승부 비율", "value_text": "6.1%", "sentence": "무승부 비율은 낮은 편이라 대국이 승패로 갈리는 경우가 많습니다 (6.1%)" },
+    { "key": "chess_rating", "label": "레이팅", "value_text": "1,742", "sentence": "레이팅이 기준보다 높은 편으로 꾸준히 안정된 실력을 보여 줍니다 (1,742)" },
+    { "key": "chess_rating_trend", "label": "최근 레이팅 변화", "value_text": "+23", "sentence": "최근 레이팅이 오르는 흐름이며 요즘 대국에서 점수를 쌓고 있습니다 (+23)" }
+  ],
+  "speed": "blitz",
+  "attempt_count": 1,
+  "source": "Lichess"
+}
