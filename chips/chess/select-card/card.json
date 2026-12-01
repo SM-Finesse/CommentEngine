@@ -1,0 +1,8 @@
+{
+  "name": "Chess",
+  "description": "체스 전적 요약 · 코멘트",
+  "url": "http://{host}:8089",
+  "image": "card.svg",
+  "color": "#2e7d32",
+  "order": 20
+}
