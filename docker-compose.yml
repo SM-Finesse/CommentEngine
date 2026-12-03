@@ -13,7 +13,8 @@
 # 참고용 레포(MSA-CommentEngine-reference)와 포트가 같으므로 같은 PC에서 동시에 띄우지 않는다.
 #
 # comment-engine 은 밖에 열지 않는다 (포트 없음). 칩의 서비스가 compose 안에서 http://comment-engine:7001 로 부른다.
-# 생성 서버 주소(ENGINE_SERVERS)는 칩 compose가 준다. 칩이 없으면 설정 기본값(localhost:9200)이라 생성은 못 하지만 엔진은 뜬다.
+# 생성 서버 주소(ENGINE_SERVERS)는 본체가 준다 (아래 comment-engine). 기본은 시험용 test-gen, 진짜 llm-server는 .env 의 ENGINE_SERVERS.
+# 그래서 어느 칩을 뽑아도 엔진은 생성 서버를 그대로 찾는다.
 
 x-healthcheck: &healthcheck
   # eclipse-temurin:25-jre 에는 wget · curl 이 없어 bash 의 /dev/tcp 로 관리 포트(4004)를 부른다
@@ -86,6 +87,8 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
       # 엔진의 application.yml 이 이 폴더에서 application.yml · comment-engine.yml · prompts/ 를 읽는다
       - CONFIG_DIR=/config-repo
+      # 생성 서버 주소 (쉼표로 여러 대). 진짜 llm-server: .env 에 ENGINE_SERVERS=http://<11번>:8081,http://<13번>:8081
+      - ENGINE_SERVERS=${ENGINE_SERVERS:-http://test-gen:9200}
     volumes:
       - ./config-repo:/config-repo:ro   # 프롬프트 틀(prompts/)도 여기. 문구를 바꾸면 restart 만 (다시 빌드 없음)
     healthcheck: *healthcheck

@@ -6,9 +6,7 @@
 #
 # 이 칩을 뽑으려면 .env 의 COMPOSE_FILE 에서 이 파일만 뺀다. 본체 파일은 그대로다.
 #
-# 생성 서버: 기본은 시험용 test-gen (e2e/test-gen/compose.yml). 진짜 llm-server로 바꿀 때는
-#   TETRIS_GEN_SERVERS=http://<11번>:<포트>,http://<13번>:<포트>  (쉼표로 여러 대)
-# 를 .env 나 환경 변수로 주고, .env 의 COMPOSE_FILE 에서 test-gen 파일을 뺀다.
+# 생성 서버 주소는 이 칩이 주지 않는다 (본체 docker-compose.yml 의 comment-engine ENGINE_SERVERS).
 
 x-healthcheck: &healthcheck
   # 본체 compose와 같은 헬스체크 (compose 파일끼리는 &이름을 같이 쓸 수 없어 한 번 더 적는다)
@@ -30,11 +28,6 @@ services:
   gateway:
     volumes:
       - ./chips/tetris/gateway.yml:/chips/tetris/gateway.yml:ro
-
-  # 본체 엔진에 이 칩이 쓰는 생성 서버 주소를 준다 (본체 compose의 environment에 이 줄이 더해진다)
-  comment-engine:
-    environment:
-      - ENGINE_SERVERS=${TETRIS_GEN_SERVERS:-http://test-gen:9200}
 
   # 본체 선택 화면에 이 칩의 카드를 꽂는다 (조각 11). 칩 꽂기: 이 한 줄
   select-screen:
