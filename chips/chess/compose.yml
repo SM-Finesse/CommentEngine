@@ -5,7 +5,7 @@
 #   gateway /chess/api/** → chess-api → Lichess
 #                                     → comment-engine POST /v1/comments/light
 #
-# 생성 서버 주소(comment-engine 의 ENGINE_SERVERS)는 이 칩이 주지 않는다 (지금은 tetris 칩 compose가 줌)
+# 생성 서버 주소(comment-engine 의 ENGINE_SERVERS)는 이 칩이 주지 않는다 (본체 docker-compose.yml 이 줌)
 services:
   # 본체 gateway에 이 칩의 경로 파일 하나를 꽂는다
   gateway:
