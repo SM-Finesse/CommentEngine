@@ -95,6 +95,26 @@ class HeavyChaptersTest {
         }
     }
 
+    /** 12/6 플레이스타일만 비교 기준 줄 앞에 "각주 예시:" 줄 — 방향이 같은 성향끼리 묶은 문장, 값은 value_text 그대로 */
+    @Test
+    void 플레이스타일_묶은_각주_예시() {
+        StatsResponse s = stats(FULL_STATS);
+        String[] lines = chapters.request("playstyle", s, 60_000).orElseThrow().section().description().split("\n");
+        String compareLine = lines[lines.length - 1];
+        String phrase = compareLine.substring("비교 기준은 '".length(), compareLine.indexOf("'를"));
+
+        // opener +0.3 high, plonk -0.05 보통 범위(mid-), stride +0.1 보통 범위(mid+), inf_ds -0.3 low
+        assertThat(lines[lines.length - 2]).isEqualTo("각주 예시: " + phrase
+                + " Opener 성향(+0.30)은 짙게 나타나고, Plonk 성향(-0.05)은 조금 옅지만 차이는 크지 않습니다."
+                + " Stride 성향(+0.10)은 상대보다 조금 짙지만 차이는 크지 않고,"
+                + " Infinite Downstack 성향(-0.30)은 상대보다 옅게 나타납니다.");
+
+        for (String other : List.of("tr_trend", "attack", "defense", "strength_split", "comeback_rate", "session_vs_slope")) {
+            assertThat(chapters.request(other, s, 60_000).orElseThrow().section().description())
+                    .as(other).doesNotContain("각주 예시");
+        }
+    }
+
     /** 3. 항목 칸 — value_text·reliability·rules·must_not */
     @Test
     void 항목_칸() {
