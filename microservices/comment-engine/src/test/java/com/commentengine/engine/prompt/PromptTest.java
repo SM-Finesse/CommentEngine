@@ -61,7 +61,7 @@ class PromptTest {
         assertThat(sentence.degreeRules()).containsKeys("strong", "weak", "mid", "zero");
 
         Template summary = templates.get(TemplateKind.SUMMARY);
-        assertThat(summary.version()).isEqualTo("summary-v1");
+        assertThat(summary.version()).isEqualTo("summary-v2");
         assertThat(summary.check().minLength()).isEqualTo(70);
         assertThat(summary.check().degreeForbidden()).isEmpty();
         assertThat(summary.itemLine()).isNotBlank();
@@ -81,7 +81,7 @@ class PromptTest {
     @Test
     void 필수_칸이_없으면_시작할_때_실패한다(@TempDir Path dir) throws IOException {
         copyPrompts(dir);
-        replaceIn(dir.resolve("summary.yml"), "version: summary-v1", "");
+        replaceIn(dir.resolve("summary.yml"), "version: summary-v2", "");
 
         assertThatThrownBy(() -> PromptTemplates.load(dir))
                 .isInstanceOf(IllegalStateException.class)

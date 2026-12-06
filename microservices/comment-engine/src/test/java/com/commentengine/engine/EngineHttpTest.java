@@ -166,7 +166,7 @@ class EngineHttpTest {
         assertThat(b.get("checks").isObject()).isTrue();
         assertThat(b.get("checks")).isEmpty();
         assertThat(b.at("/versions/engine").asString()).isEqualTo("0.2.0");
-        assertThat(b.at("/versions/prompt").asString()).isEqualTo("sentence-v1+summary-v1");
+        assertThat(b.at("/versions/prompt").asString()).isEqualTo("sentence-v1+summary-v2");
         assertThat(b.at("/versions/model").asString()).isNotBlank();
     }
 
@@ -392,7 +392,7 @@ class EngineHttpTest {
         assertThat(res.statusCode()).isEqualTo(200);
         JsonNode b = body(res);
         assertThat(b.at("/engine").asString()).isEqualTo("0.2.0");
-        assertThat(b.at("/prompt").asString()).isEqualTo("sentence-v1+summary-v1+section-v1");
+        assertThat(b.at("/prompt").asString()).isEqualTo("sentence-v1+summary-v2+section-v1");
         assertThat(b.at("/model").asString()).isNotBlank();
     }
 

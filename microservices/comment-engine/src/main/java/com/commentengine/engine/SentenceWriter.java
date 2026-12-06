@@ -5,6 +5,7 @@ import com.commentengine.engine.check.CheckCode;
 import com.commentengine.engine.check.CheckReport;
 import com.commentengine.engine.check.SentenceChecker;
 import com.commentengine.engine.check.TemplateKind;
+import com.commentengine.engine.check.Tidy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumMap;
@@ -66,9 +67,10 @@ public final class SentenceWriter {
             }
             Generated generated = client.generate(generationKind, messages, decoding, deadline);
             attempts++;
-            CheckReport report = checker.check(generated.text(), items, kind);
+            String text = Tidy.apply(generated.text());
+            CheckReport report = checker.check(text, items, kind);
             if (report.passed()) {
-                return new Written(generated.text(), attempts, checks);
+                return new Written(text, attempts, checks);
             }
             List<CheckCode> failed = report.failedCodes();
             failed.forEach(code -> checks.merge(code, 1, Integer::sum));
