@@ -4,8 +4,12 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # gateway 주소를 5초마다 다시 찾는다 (127.0.0.11 = Docker 내장 DNS). 칩을 꽂고 뽑으면 gateway IP가 바뀜 → 고정하면 502
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    set $ce_upstream ${BACKEND_UPSTREAM};
+
     location /chess/api/ {
-        proxy_pass ${BACKEND_UPSTREAM};
+        proxy_pass $ce_upstream;
         proxy_read_timeout 60s;     # 엔진이 문장을 만드는 시간 (칩 마감 30초 + 여유)
     }
 
