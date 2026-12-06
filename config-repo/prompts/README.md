@@ -68,7 +68,7 @@ comment-engine이 llm-server `POST /v1/generate`에 보낼 `messages`를 만드�
 ## 5. 버전
 
 - 문구를 바꾸면 `version`의 숫자를 올립니다 (`sentence-v1` → `sentence-v2`)
-- light 응답의 `versions.prompt`는 두 틀을 이어 씀: `sentence-v1+summary-v1`
+- light 응답의 `versions.prompt`는 두 틀을 이어 씀: `sentence-v1+summary-v2`
 - section 응답은 `section-v1`
 
 ## 6. 출처
