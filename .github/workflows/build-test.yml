@@ -136,6 +136,19 @@ jobs:
           docker compose ps --format '{{.Service}} {{.Health}}' | tee /tmp/health.txt
           if grep -v -E ' healthy$|^zipkin ' /tmp/health.txt; then echo "healthy 가 아닌 서비스가 있음"; exit 1; fi
 
+      - name: gateway 를 새로 만들어도 화면이 따라감 (칩 꽂기·뽑기 때 일어나는 일)
+        run: |
+          set -e
+          docker compose up -d --force-recreate --no-deps --wait --wait-timeout 180 gateway
+          for i in $(seq 1 15); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8088/api/v1/stats/a || true)
+            echo "8088 /api/v1/stats/a → $code"
+            [ "$code" = "400" ] && exit 0
+            sleep 2
+          done
+          docker compose logs --no-color --tail 20 frontend
+          exit 1
+
       - name: 엔진 → 생성 서버 (test-gen)
         run: bash e2e/engine-smoke.sh
 

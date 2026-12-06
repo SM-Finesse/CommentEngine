@@ -1,4 +1,4 @@
-# 모놀리식 원본(SM-Finesse/Finesse frontend/nginx/default.conf.template) + sub_filter 한 곳. 원본이 바뀌면 이 파일도 맞춤
+# 모놀리식 원본(SM-Finesse/Finesse frontend/nginx/default.conf.template) + sub_filter 한 곳 + gateway 주소 다시 찾기(resolver). 원본이 바뀌면 이 파일도 맞춤
 # Finesse frontend Nginx 설정 (템플릿 — ${BACKEND_UPSTREAM} 은 컨테이너 시작 시 치환됨)
 server {
     listen 80;
@@ -7,9 +7,15 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # gateway 주소를 켤 때 한 번만 찾지 않고 5초마다 다시 찾는다 (127.0.0.11 = Docker 내장 DNS).
+    # 칩을 꽂거나 뽑으면 gateway 컨테이너가 새로 만들어져 IP가 바뀌는데, 고정해 두면 옛 IP로 보내 502가 남.
+    # proxy_pass 에 변수를 쓰면 매 요청 resolver 로 이름을 푼다. 경로가 없는 주소라 요청 경로는 그대로 넘어감
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    set $ce_upstream ${BACKEND_UPSTREAM};
+
     # ---- API → backend 프록시 ----
     location /api/ {
-        proxy_pass ${BACKEND_UPSTREAM};
+        proxy_pass $ce_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
