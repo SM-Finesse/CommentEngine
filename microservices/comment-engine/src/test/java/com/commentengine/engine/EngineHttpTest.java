@@ -25,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 엔진을 통째로 띄우고 HTTP로 부른다. 생성 서버는 가짜 2대 (같은 설정으로 움직임).
- * 예문은 틀의 길이 범위(sentence 40~60, summary 70~100, section 40~70)에 맞춘 것이다.
+ * 예문은 틀의 길이 범위(sentence 40~60, summary 70~100, section 15~250)에 맞춘 것이다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class EngineHttpTest {
@@ -366,7 +366,7 @@ class EngineHttpTest {
         assertThat(b.at("/status").asString()).isEqualTo("ok");
         assertThat(b.at("/text").asString()).isEqualTo(SECTION);
         assertThat(b.at("/attempts").asInt()).isEqualTo(1);
-        assertThat(b.at("/versions/prompt").asString()).isEqualTo("section-v1");
+        assertThat(b.at("/versions/prompt").asString()).isEqualTo("section-v2");
     }
 
     @Test
@@ -392,7 +392,7 @@ class EngineHttpTest {
         assertThat(res.statusCode()).isEqualTo(200);
         JsonNode b = body(res);
         assertThat(b.at("/engine").asString()).isEqualTo("0.2.0");
-        assertThat(b.at("/prompt").asString()).isEqualTo("sentence-v1+summary-v2+section-v1");
+        assertThat(b.at("/prompt").asString()).isEqualTo("sentence-v1+summary-v2+section-v2");
         assertThat(b.at("/model").asString()).isNotBlank();
     }
 
