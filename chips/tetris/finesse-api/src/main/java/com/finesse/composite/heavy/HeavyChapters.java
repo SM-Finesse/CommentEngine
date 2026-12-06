@@ -57,6 +57,7 @@ public final class HeavyChapters {
         }
         DeltaMetrics dm = stats == null ? null : stats.deltaMetrics();
         List<Item> items = new ArrayList<>();
+        List<PlaystyleExample.Entry> playstyle = new ArrayList<>();
         if (dm != null) {
             List<String> mustNot = new ArrayList<>(book.commonMustNot());
             mustNot.addAll(chapter.mustNot());
@@ -75,21 +76,38 @@ public final class HeavyChapters {
                         reliability(ci.key(), dm),
                         List.of(),   // section 틀은 항목 rules를 쓰지 않는다. 챕터 규칙은 description으로
                         List.copyOf(mustNot)));
+                if (HeavyDirections.PLAYSTYLE_KEYS.contains(ci.key())) {
+                    double v = value(ci.key(), dm);
+                    playstyle.add(new PlaystyleExample.Entry(
+                            ci.label(), HeavyDirections.valueText(ci.key(), v), directions.zone(ci.key(), v)));
+                }
             }
         }
         if (items.isEmpty()) {
             return Optional.empty();
         }
-        Section section = new Section(chapter.key(), chapter.title(), description(chapter));
+        String phrase = chapter.compare() ? pickPhrase() : null;
+        String example = "playstyle".equals(chapter.key()) ? PlaystyleExample.build(playstyle, phrase) : null;
+        Section section = new Section(chapter.key(), chapter.title(), description(chapter, phrase, example));
         EngineContext context = new EngineContext(book.context().name(), book.context().rules());
         return Optional.of(new SectionRequest(context, section, List.copyOf(items), deadlineMs));
     }
 
-    String description(Chapter chapter) {
+    private String pickPhrase() {
+        List<String> phrases = book.comparePhrases();
+        return phrases.get(random.nextInt(phrases.size()));
+    }
+
+    /**
+     * 사전의 설명 줄 + 묶은 각주 예시(있으면, 플레이스타일) + 비교 기준 줄(비교 챕터).
+     * 예시 줄은 "각주 예시: …" — AI가 머리말째 옮기면 엔진 LEAK 검사("예시")에 걸려 다시 만든다.
+     */
+    String description(Chapter chapter, String phrase, String example) {
         List<String> lines = new ArrayList<>(chapter.description());
+        if (example != null) {
+            lines.add("각주 예시: " + example);
+        }
         if (chapter.compare()) {
-            List<String> phrases = book.comparePhrases();
-            String phrase = phrases.get(random.nextInt(phrases.size()));
             lines.add(book.compareRule().replace("{phrase}", phrase));
         }
         return String.join("\n", lines);
