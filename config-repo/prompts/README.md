@@ -6,7 +6,7 @@ comment-engine이 llm-server `POST /v1/generate`에 보낼 `messages`를 만드�
 |---|---|---|
 | `sentence.yml` | `/v1/comments/light`의 항목 하나 | 한 문장 (40~60자) |
 | `summary.yml` | `/v1/comments/light`의 항목 전체 | 2~3문장 (70~100자), 숫자 없음 |
-| `section.yml` | `/v1/comments/section` | 1~2문장 (40~70자) |
+| `section.yml` | `/v1/comments/section` | 각주 하나 (15~250자). 항목마다 예시 문장을 주고, 그대로 옮겨도 검사를 넘게 맞춤 |
 
 틀에는 **분야 단어가 없습니다.** 분야 지식(지표 이름, 비교 기준, 서술어)은 칩이 요청에 담아 보냅니다 (설계서 5.1절, 6.1절).
 
@@ -69,7 +69,7 @@ comment-engine이 llm-server `POST /v1/generate`에 보낼 `messages`를 만드�
 
 - 문구를 바꾸면 `version`의 숫자를 올립니다 (`sentence-v1` → `sentence-v2`)
 - light 응답의 `versions.prompt`는 두 틀을 이어 씀: `sentence-v1+summary-v2`
-- section 응답은 `section-v1`
+- section 응답은 `section-v2` (12/6: 입력 줄을 예시 문장으로, 길이 범위를 넓힘 — `section.yml` 맨 위 주석)
 
 ## 6. 출처
 

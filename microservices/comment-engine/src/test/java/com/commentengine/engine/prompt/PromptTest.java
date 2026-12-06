@@ -67,8 +67,11 @@ class PromptTest {
         assertThat(summary.itemLine()).isNotBlank();
 
         Template section = templates.get(TemplateKind.SECTION);
-        assertThat(section.version()).isEqualTo("section-v1");
+        assertThat(section.version()).isEqualTo("section-v2");
+        assertThat(section.check().minLength()).isEqualTo(15);
+        assertThat(section.check().maxLength()).isEqualTo(250);
         assertThat(section.check().degreeForbidden()).isEmpty();
+        assertThat(section.check().leakMarkers()).contains("챕터:", "방향:", "예시");
     }
 
     @Test
@@ -211,9 +214,27 @@ class PromptTest {
 
         assertThat(lines(with.get(0))).contains("요청을 처리하는 힘을 봅니다.");
         assertThat(lines(with.get(0))).hasSize(lines(without.get(0)).size() + 1);
-        assertThat(with.get(1).content()).contains("챕터: 처리 성능", "- 평균 점수: 값 +12.3%, 방향: 평균 점수가 높은 편입니다");
+        assertThat(lines(with.get(1))).containsExactly("챕터: 처리 성능", "평균 점수가 높은 편입니다 (+12.3%).");
         assertClean(without);
         assertClean(with);
+    }
+
+    @Test
+    void section_항목마다_예시_문장_한_줄_이름표는_없다() {
+        List<Item> items = List.of(
+                item("평균 점수", "평균 점수가 높은 편입니다.", "sufficient"),
+                item("응답 속도", "응답 속도가 빠른 편입니다", "sufficient"));
+
+        List<Message> m = builder.section(new EngineContext("시험 페이지", null), new Section("s1", "처리 성능", null), items);
+
+        // 방향 문장 끝 마침표는 떼고, 값 괄호 뒤에 틀이 마침표를 붙인다
+        assertThat(lines(m.get(1))).containsExactly(
+                "챕터: 처리 성능",
+                "평균 점수가 높은 편입니다 (+12.3%).",
+                "응답 속도가 빠른 편입니다 (+12.3%).");
+        // 12/6 실제 AI가 그대로 베껴 쓴 이름표("값 …", "방향: …")는 더 넣지 않는다
+        assertThat(m.get(1).content()).doesNotContain("방향:", "값 ", "- ");
+        assertClean(m);
     }
 
     // ---- 잘못된 틀
