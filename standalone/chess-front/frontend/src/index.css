@@ -1,0 +1,157 @@
+@import 'tailwindcss';
+
+/*
+ * 색 · 글꼴 토큰 — 체스 사이트에서 흔한 짙은 회갈색 화면, 납작한 패널, 파란 버튼, 갈색 판.
+ * Recharts처럼 클래스를 못 쓰는 곳은 var(--color-*)로 같은 값을 쓴다.
+ */
+@theme {
+  --color-bg: #161512;
+  --color-bg-top: #2e2a24;
+  --color-panel: #262421;
+  --color-panel-2: #302e2c;
+  --color-line: #3d3a35;
+  --color-text: #bababa;
+  --color-hi: #e2e2e2;
+  --color-muted: #8b8782;
+  --color-faint: #6b6762;
+  --color-blue: #3692e7;
+  --color-blue-hi: #56a4ec;
+  --color-orange: #d59020;
+  --color-red: #cc4b4b;
+  --color-green: #629924;
+  --color-sq-light: #f0d9b5;
+  --color-sq-dark: #b58863;
+
+  --font-sans: 'Noto Sans KR', 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-piece: 'Segoe UI Symbol', 'DejaVu Sans', serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    min-height: 100vh;
+    margin: 0;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    background: linear-gradient(to bottom, var(--color-bg-top), var(--color-bg) 140px) no-repeat;
+    background-color: var(--color-bg);
+    /* 굵기가 하나뿐인 글꼴에 브라우저가 가짜 굵게를 입히지 않게 (Finesse 한글 번짐 문제) */
+    font-synthesis-weight: none;
+  }
+  a {
+    color: var(--color-blue);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-blue-hi);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .panel {
+    background: var(--color-panel);
+    border-radius: 3px;
+    box-shadow:
+      0 2px 2px 0 rgb(0 0 0 / 0.14),
+      0 1px 5px 0 rgb(0 0 0 / 0.12);
+  }
+  .panel-title {
+    margin: 0;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .btn {
+    padding: 0 20px;
+    font: inherit;
+    font-weight: 700;
+    color: #fff;
+    background: var(--color-blue);
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px 0 rgb(0 0 0 / 0.225);
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-blue-hi);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    background: #4a4743;
+    color: var(--color-muted);
+    box-shadow: none;
+  }
+  .btn-ghost {
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-line);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--color-hi);
+    border-color: var(--color-muted);
+  }
+  .btn-ghost:disabled {
+    cursor: not-allowed;
+    color: var(--color-faint);
+  }
+  .input {
+    min-width: 0;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--color-hi);
+    background: var(--color-bg);
+    border: 1px solid var(--color-line);
+    border-radius: 3px;
+    outline: none;
+  }
+  .input::placeholder {
+    color: var(--color-faint);
+  }
+  .input:focus {
+    border-color: var(--color-blue);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--color-red);
+  }
+  .piece {
+    font-family: var(--font-piece);
+    line-height: 1;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--color-line);
+  border-top-color: var(--color-orange);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
