@@ -1,0 +1,11 @@
+// 체스 지표 계산 모듈 (설계서 「체스 지표 계산 모듈 설계서 v0.1」). Spring을 쓰지 않는 순수 자바 라이브러리.
+// 체스 칩(chess-api)과 체스 독립 앱이 같은 지표 클래스를 쓰도록 모듈로 나눴다 — 엔진이 아니라 분야 코드라 공유해도 된다.
+group = 'com.finesse'
+
+dependencies {
+    // Lichess 응답(JSON·NDJSON) 읽기. 버전은 루트의 Spring Boot BOM이 정한다
+    implementation 'tools.jackson.core:jackson-databind'
+    implementation 'org.slf4j:slf4j-api'
+
+    testImplementation 'org.assertj:assertj-core'
+}

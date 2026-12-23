@@ -1,0 +1,67 @@
+# chess-api (chess 칩 서비스) 설정. 모듈의 application.yml이 이 파일을 spring.config.import로 읽는다.
+# 엔진 호출 · Resilience4j · 캐시는 테트리스 칩(chips/tetris/config/finesse-api.yml)과 같은 방식 · 같은 값이다. 엔진 마감만 체스 30초.
+server.port: 8093
+spring.application.name: chess-api
+spring.jackson.property-naming-strategy: SNAKE_CASE
+
+engine:
+  base-url: ${ENGINE_BASE_URL:http://localhost:7001}
+  connect-timeout-ms: 3000    # 연결 3초
+  read-timeout-ms: 35000      # 응답 35초 (light 마감 30초보다 조금 길게 — 엔진이 마감을 넘길 때의 안전망)
+
+light:
+  deadline-seconds: 30        # 통계가 끝난 때부터 (Python 칩 DEFAULT_DEADLINE_MS = 30000 그대로)
+  cache:                      # 코멘트 캐시. 측정 때 끄려면 ttl: 0s
+    ttl: ${CHESS_COMMENT_CACHE_TTL:10m}
+    max-size: 1000
+
+stats:
+  cache:                      # 통계 캐시. 측정 때는 세션보다 길게 (예: 6h)
+    ttl: ${CHESS_STATS_CACHE_TTL:10m}
+    max-size: 1000
+
+lichess:
+  base-url: ${CHESS_LICHESS_BASE_URL:https://lichess.org}
+  connect-timeout: 3s
+  user-timeout: 5s
+  games-timeout: 30s          # 300판이면 익명 약 15초 (설계서 1장)
+  queue-timeout: 20s          # 스트림은 한 번에 하나 — 앞 호출을 이만큼까지 기다린다
+  backoff: 500ms              # 연결 실패·5xx 다시 시도 간격 (다음은 두 배, 최대 3번)
+  token: ${CHESS_LICHESS_TOKEN:}   # 선택. 비밀값이라 환경 변수로만 준다
+
+# 지표 계산 (설계서 8장). 적지 않은 칸은 설계서 기본값
+chess:
+  calc:
+    max-games: 300
+    window-days: 365
+    cold-start-threshold: 10
+    min-analysed-games: 5
+    reliable-sample-games: 20   # 지표에 쓴 판수가 이보다 적으면 reliability = insufficient (제안값)
+  highlight:
+    ranges-version: provisional-2026-12-23   # 보통 범위는 임시값 (설계서 6.2절 미정)
+
+resilience4j:
+  retry:
+    instances:
+      engine:
+        max-attempts: 2       # 처음 1번 + 다시 1번
+        wait-duration: 1s
+        retry-exceptions:     # 닿지 않을 때만. 엔진이 에러로 답했거나 늦은 것은 다시 부르지 않음
+          - com.finesse.chess.api.EngineUnreachableException
+  circuitbreaker:
+    instances:
+      engine:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50          # 최근 5번 중 50% 실패면
+        wait-duration-in-open-state: 10s    # 10초 열림
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+        allow-health-indicator-to-fail: false
+        record-exceptions:    # 닿지 않거나 답이 없는 것만. 엔진이 503·502로 답했다면 엔진은 살아 있음
+          - com.finesse.chess.api.EngineUnreachableException
+          - com.finesse.chess.api.EngineTimeoutException
+
+management.health.circuitbreakers.enabled: true
