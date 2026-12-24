@@ -41,6 +41,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>캐시(열쇠 = username@updated_at)에 없으면 만든다: 콜드스타트·고른 지표 0개는 엔진을 부르지 않고, 그 밖은 엔진에</li>
  *   <li>엔진이 못 만든 항목·요약은 칩의 대체 문장으로 채운다</li>
  * </ol>
+ * {@code light.cache.coalesce=false}(측정용, 기본 true)면 캐시를 거치지 않는다: 같은 열쇠의 동시 요청도 하나로 합치지 않고
+ * 요청마다 엔진을 부르며, 결과도 남기지 않는다 (MSA 논문 S3 동시 부하, 12/24 위성훈 결정).
  */
 @Service
 public class LightCommentService {
@@ -63,6 +65,7 @@ public class LightCommentService {
     private final long deadlineMs;
     private final int analyticsCircuitOpenSeconds;
     private final AsyncCache<String, Computed> cache;
+    private final boolean coalesce;
     private final JsonMapper statsMapper = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
@@ -72,6 +75,7 @@ public class LightCommentService {
                                @Value("${light.deadline-seconds}") long deadlineSeconds,
                                @Value("${light.cache.ttl}") Duration ttl,
                                @Value("${light.cache.max-size}") long maxSize,
+                               @Value("${light.cache.coalesce:true}") boolean coalesce,
                                @Value("${resilience4j.circuitbreaker.instances.analytics.wait-duration-in-open-state}")
                                Duration analyticsCircuitOpen) {
         this.analytics = analytics;
@@ -81,6 +85,10 @@ public class LightCommentService {
         this.metrics = metrics;
         this.deadlineMs = deadlineSeconds * 1000;
         this.analyticsCircuitOpenSeconds = (int) Math.max(1, analyticsCircuitOpen.toSeconds());
+        this.coalesce = coalesce;
+        if (!coalesce) {
+            log.warn("light.cache.coalesce=false: 캐시·동시 요청 합치기 끔 (측정용)");
+        }
         // 같은 열쇠의 동시 요청은 한 번만 만든다. 엔진 호출(최대 40초)은 가상 스레드에서
         this.cache = Caffeine.newBuilder()
                 .expireAfterWrite(ttl)
@@ -97,6 +105,9 @@ public class LightCommentService {
         }
         long statsDone = System.nanoTime();
         StatsResponse stats = statsMapper.readValue(relayed.body(), StatsResponse.class);
+        if (!coalesce) {
+            return ResponseEntity.ok(compute(stats, statsDone).response()); // 측정용: 합치지도 남기지도 않음
+        }
         String key = stats.username() + "@" + stats.updatedAt();
 
         CompletableFuture<Computed> future = cache.get(key, (k, executor) ->
