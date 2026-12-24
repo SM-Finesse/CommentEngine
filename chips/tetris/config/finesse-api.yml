@@ -19,6 +19,7 @@ light:
   cache:
     ttl: 10m
     max-size: 1000
+    coalesce: true            # 같은 열쇠의 동시 요청을 엔진 호출 하나로 합친다. 측정(S3)에서만 false (LIGHT_CACHE_COALESCE)
 
 heavy:
   deadline-seconds: 60        # 통계가 끝난 때부터 (설계서 7장 heavy)
