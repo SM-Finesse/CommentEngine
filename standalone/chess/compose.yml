@@ -1,0 +1,47 @@
+# 체스 독립 앱. 본체 compose에 겹쳐 쓴다 — gateway(입구)와 test-gen(생성 서버)만 본체 것을 쓰고, 엔진은 이 앱 안에 있다.
+# 체스 칩(chips/chess/compose.yml)과 같은 경로(/chess/api/**)를 쓰므로 둘을 같이 꽂지 않는다.
+#
+#   gateway /chess/api/** → chess-app (칩 + 엔진 복사본) ─┬─▶ Lichess
+#                                                          └─▶ 생성 서버 (ENGINE_SERVERS)
+#
+# 꽂기 (레포 루트에서, .env 는 고치지 않음):
+#   COMPOSE_FILE=docker-compose.yml:e2e/test-gen/compose.yml:standalone/chess/compose.yml
+x-healthcheck: &healthcheck
+  # 본체 compose와 같은 헬스체크 (관리 포트 4004의 readiness)
+  test:
+    - CMD
+    - bash
+    - -c
+    - >-
+      exec 3<>/dev/tcp/localhost/4004 &&
+      printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+      grep -q '"status":"UP"' <&3
+  interval: 5s
+  timeout: 3s
+  retries: 30
+  start_period: 10s
+
+services:
+  # 본체 gateway에 이 앱의 경로 파일 하나를 꽂는다
+  gateway:
+    volumes:
+      - ./standalone/chess/gateway.yml:/chips/chess-standalone/gateway.yml:ro
+
+  # 체스 독립 앱. gateway의 /chess/api/** 가 여기로 온다. 밖으로는 열지 않는다
+  chess-app:
+    build: standalone/chess
+    image: commentengine/chess-app
+    mem_limit: 512m
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - APP_CONFIG_DIR=/app-config
+      # 생성 서버 주소 — 본체 comment-engine 과 같은 값
+      - ENGINE_SERVERS=${ENGINE_SERVERS:-http://test-gen:9200}
+      - CHESS_LICHESS_TOKEN=${CHESS_LICHESS_TOKEN:-}
+      - TZ=Asia/Seoul
+    volumes:
+      - ./standalone/chess/config:/app-config:ro   # 프롬프트 틀(prompts/)도 여기
+    healthcheck: *healthcheck
+    depends_on:
+      zipkin:
+        condition: service_started

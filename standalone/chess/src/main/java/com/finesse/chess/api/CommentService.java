@@ -32,7 +32,7 @@ import org.springframework.stereotype.Service;
  *   <li>엔진이 못 만든 항목·요약은 칩 대체 문장으로 채우고, 대체 문장이 섞인 응답은 캐시에 남기지 않는다</li>
  * </ol>
  */
-@Service
+@Service("chessCommentService")
 public class CommentService {
 
     private static final Logger log = LoggerFactory.getLogger(CommentService.class);

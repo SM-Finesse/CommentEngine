@@ -1,0 +1,11 @@
+# 설정은 모두 이 앱 폴더의 config/ 에 있다 (본체 config-repo를 읽지 않음).
+#   application.yml · comment-engine.yml · prompts/  = 본체 config-repo 복사본 (고치지 않음)
+#   chess-app.yml                                     = 칩 설정(chips/chess/config/chess-api.yml)에서 엔진 HTTP 호출 부분을 뺀 것
+# 뒤에 읽은 파일이 이긴다 — chess-app.yml 이 포트·이름·프롬프트 폴더를 정한다.
+# 로컬 실행·시험: 작업 폴더가 이 앱 폴더(standalone/chess)라 config/ 를 읽는다.
+spring:
+  config:
+    import:
+      - file:${APP_CONFIG_DIR:config}/application.yml
+      - file:${APP_CONFIG_DIR:config}/comment-engine.yml
+      - file:${APP_CONFIG_DIR:config}/chess-app.yml

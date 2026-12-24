@@ -1,0 +1,41 @@
+# 체스 독립 앱 설정 = 칩 설정(chips/chess/config/chess-api.yml)에서 엔진 HTTP 호출 부분(engine.base-url · 타임아웃 · resilience4j)을 뺀 것.
+# 엔진을 메서드로 부르므로 그 구간의 다시 시도 · 회로 차단기가 없다. 엔진 → 생성 서버 구간은 엔진 설정(comment-engine.yml) 그대로.
+# 엔진 설정은 comment-engine.yml 복사본을 그대로 읽고, 포트 · 이름 · 프롬프트 폴더만 여기서 정한다.
+
+server.port: 8093
+spring.application.name: chess-app
+spring.jackson.property-naming-strategy: SNAKE_CASE
+
+light:
+  deadline-seconds: 30        # 통계가 끝난 때부터 (Python 칩 DEFAULT_DEADLINE_MS = 30000 그대로)
+  cache:                      # 코멘트 캐시. 측정 때 끄려면 ttl: 0s
+    ttl: ${CHESS_COMMENT_CACHE_TTL:10m}
+    max-size: 1000
+
+stats:
+  cache:                      # 통계 캐시. 측정 때는 세션보다 길게 (예: 6h)
+    ttl: ${CHESS_STATS_CACHE_TTL:10m}
+    max-size: 1000
+
+lichess:
+  base-url: ${CHESS_LICHESS_BASE_URL:https://lichess.org}
+  connect-timeout: 3s
+  user-timeout: 5s
+  games-timeout: 30s          # 300판이면 익명 약 15초 (설계서 1장)
+  queue-timeout: 20s          # 스트림은 한 번에 하나 — 앞 호출을 이만큼까지 기다린다
+  backoff: 500ms              # 연결 실패·5xx 다시 시도 간격 (다음은 두 배, 최대 3번)
+  token: ${CHESS_LICHESS_TOKEN:}   # 선택. 비밀값이라 환경 변수로만 준다
+
+# 지표 계산 (설계서 8장). 적지 않은 칸은 설계서 기본값
+chess:
+  calc:
+    max-games: 300
+    window-days: 365
+    cold-start-threshold: 10
+    min-analysed-games: 5
+    reliable-sample-games: 20   # 지표에 쓴 판수가 이보다 적으면 reliability = insufficient (제안값)
+  highlight:
+    ranges-version: provisional-2026-12-23   # 보통 범위는 임시값 (설계서 6.2절 미정)
+
+# 엔진 프롬프트 틀 = config/prompts (본체 config-repo/prompts 복사본)
+engine.prompts-dir: ${PROMPTS_DIR:${APP_CONFIG_DIR:config}/prompts}
