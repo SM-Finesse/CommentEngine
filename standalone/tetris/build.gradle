@@ -1,0 +1,37 @@
+// 테트리스 독립 앱 = tetris 칩의 finesse-api + 엔진(comment-engine)을 앱 하나로 합친 것 (MSA 논문의 비교군).
+// 엔진은 모듈로 참조하지 않고 이 폴더에 복사했다 (src/main/java/com/commentengine/engine). 복사본은 고치지 않는다.
+// 통계(tetris-analytics)는 합치지 않고 서비스로 그대로 두고 HTTP로 부른다 (12/25 박덕현).
+plugins {
+    id 'org.springframework.boot' version '4.1.1'
+}
+
+group = 'com.finesse'
+
+dependencies {
+    implementation project(':chips:tetris:tetris-api')
+    implementation project(':api')
+    implementation project(':util')
+
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-restclient'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // 엔진 HTTP 입구의 @Valid 자리를 EngineClient가 Validator로 대신한다
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // tetris-analytics 구간의 다시 시도·회로 차단기 (finesse-api와 같음)
+    implementation 'io.github.resilience4j:resilience4j-spring-boot4:2.4.0'
+    implementation 'org.springframework.boot:spring-boot-starter-aspectj'
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+    implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+    implementation 'org.springframework.boot:spring-boot-starter-zipkin'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+// 엔진 주석의 한글이 Windows에서 깨지지 않게 (엔진 모듈과 같음)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

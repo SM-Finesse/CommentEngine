@@ -1,0 +1,14 @@
+# comment-engine (본체) 설정
+server.port: 7001
+spring.application.name: comment-engine
+
+engine:
+  # 생성 서버 주소. 쉼표로 여러 개. 칩 compose가 환경 변수로 줌. 로컬은 test-gen
+  servers: ${ENGINE_SERVERS:http://localhost:9200}
+  connect-timeout-ms: 2000    # 연결 2초
+  call-timeout-ms: 10000      # 1회 호출 10초 (남은 시간이 더 짧으면 그만큼)
+  exclude-seconds: 30         # 연결이 안 된 서버를 빼 두는 시간
+  max-attempts: 3             # 장애로 다른 서버에 보내는 횟수 (검사 실패로 다시 만드는 2번과 별개)
+  gate.permits: 1             # 서버 한 대에 한 번에 보내는 수
+  prompts-dir: ${PROMPTS_DIR:${CONFIG_DIR:../../config-repo}/prompts}
+  model-name: ${ENGINE_MODEL_NAME:qwen2.5-1.5b-instruct}   # 응답 versions.model (생성 서버가 모델 이름을 안 줌)

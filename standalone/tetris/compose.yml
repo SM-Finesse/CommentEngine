@@ -1,0 +1,68 @@
+# 테트리스 독립 앱. 본체 compose에 겹쳐 쓴다 — gateway(입구)와 test-gen(생성 서버)만 본체 것을 쓰고, 엔진은 이 앱 안에 있다.
+# tetris 칩(chips/tetris/compose.yml)과 같은 경로(/api/**)를 쓰므로 둘을 같이 꽂지 않는다.
+#
+#   gateway /api/** → tetris-app (finesse-api 코드 + 엔진 복사본) ─┬─▶ tetris-analytics (HTTP 그대로) → TETR.IO
+#                                                                 └─▶ 생성 서버 (ENGINE_SERVERS)
+#
+# 꽂기 (레포 루트에서, .env 는 고치지 않음):
+#   COMPOSE_FILE=docker-compose.yml:e2e/test-gen/compose.yml:standalone/tetris/compose.yml
+x-healthcheck: &healthcheck
+  # 본체 compose와 같은 헬스체크 (관리 포트 4004의 readiness)
+  test:
+    - CMD
+    - bash
+    - -c
+    - >-
+      exec 3<>/dev/tcp/localhost/4004 &&
+      printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+      grep -q '"status":"UP"' <&3
+  interval: 5s
+  timeout: 3s
+  retries: 30
+  start_period: 10s
+
+services:
+  # 독립 앱 측정 때는 엔진 컨테이너를 띄우지 않는다 (엔진은 앱 안에 있음). 본체 comment-engine 에 프로필을 붙여서
+  # 이 파일을 겹치면 기본으로는 빠진다. 굳이 띄우려면 --profile msa-engine
+  comment-engine:
+    profiles: ["msa-engine"]
+
+  # 본체 gateway에 이 앱의 경로 파일 하나를 꽂는다
+  gateway:
+    volumes:
+      - ./standalone/tetris/gateway.yml:/chips/tetris-standalone/gateway.yml:ro
+
+  # 테트리스 독립 앱. gateway의 /api/** 가 여기로 온다. 밖으로는 열지 않는다
+  tetris-app:
+    build: standalone/tetris
+    image: commentengine/tetris-app
+    mem_limit: 512m
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - APP_CONFIG_DIR=/app-config
+      - ANALYTICS_BASE_URL=http://tetris-analytics:7002
+      # 생성 서버 주소 — 본체 comment-engine 과 같은 값
+      - ENGINE_SERVERS=${ENGINE_SERVERS:-http://test-gen:9200}
+    volumes:
+      - ./standalone/tetris/config:/app-config:ro   # 프롬프트 틀(prompts/)도 여기
+    healthcheck: *healthcheck
+    depends_on:
+      tetris-analytics:
+        condition: service_healthy
+      zipkin:
+        condition: service_started
+
+  # 분석 서비스 — 합치지 않고 tetris 칩 것을 그대로 쓴다 (chips/tetris/compose.yml 과 같은 정의)
+  tetris-analytics:
+    build: chips/tetris/tetris-analytics
+    image: commentengine/tetris-analytics
+    mem_limit: 768m
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_CONFIG_ADDITIONAL_LOCATION=optional:file:/config-repo/application.yml
+    volumes:
+      - ./config-repo:/config-repo:ro
+    healthcheck: *healthcheck
+    depends_on:
+      zipkin:
+        condition: service_started
