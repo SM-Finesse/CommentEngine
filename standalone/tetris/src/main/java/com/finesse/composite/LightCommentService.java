@@ -66,6 +66,8 @@ public class LightCommentService {
     private final int analyticsCircuitOpenSeconds;
     private final AsyncCache<String, Computed> cache;
     private final boolean coalesce;
+    /** 측정용 난수 씨앗 (measure.seed). null이면 지금처럼 ThreadLocalRandom */
+    private final Long measureSeed;
     private final JsonMapper statsMapper = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
@@ -76,6 +78,7 @@ public class LightCommentService {
                                @Value("${light.cache.ttl}") Duration ttl,
                                @Value("${light.cache.max-size}") long maxSize,
                                @Value("${light.cache.coalesce:true}") boolean coalesce,
+                               @Value("${measure.seed:}") String measureSeed,
                                @Value("${resilience4j.circuitbreaker.instances.analytics.wait-duration-in-open-state}")
                                Duration analyticsCircuitOpen) {
         this.analytics = analytics;
@@ -86,6 +89,10 @@ public class LightCommentService {
         this.deadlineMs = deadlineSeconds * 1000;
         this.analyticsCircuitOpenSeconds = (int) Math.max(1, analyticsCircuitOpen.toSeconds());
         this.coalesce = coalesce;
+        this.measureSeed = MeasureSeed.parse(measureSeed);
+        if (this.measureSeed != null) {
+            log.warn("measure.seed={}: light 비교 표현을 (씨앗, 유저, 통계 시각)으로 고름 (측정용)", this.measureSeed);
+        }
         if (!coalesce) {
             log.warn("light.cache.coalesce=false: 캐시·동시 요청 합치기 끔 (측정용)");
         }
@@ -141,7 +148,10 @@ public class LightCommentService {
             // 엔진을 부르지 않는 응답이라 남기지 않아도 비용이 없다 (하이라이트 3개 미만이라 남기지 않음)
             return new Computed(new LightCommentResponse(NO_HIGHLIGHT_SUMMARY, List.of()), false);
         }
-        Random rng = ThreadLocalRandom.current();
+        // 측정용 씨앗이 있으면 요청마다 새 난수 — 같은 유저 · 같은 통계면 늘 같은 비교 표현
+        Random rng = measureSeed == null
+                ? ThreadLocalRandom.current()
+                : MeasureSeed.random(measureSeed, "light", stats.username(), String.valueOf(stats.updatedAt()));
         long remaining = deadlineMs - (System.nanoTime() - statsDone) / 1_000_000;
         LightRequest request = builder.build(stats, picks, (int) Math.max(0, remaining), rng);
         LightResponse result = engine.light(request);
