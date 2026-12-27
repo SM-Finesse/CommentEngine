@@ -14,6 +14,7 @@ import java.util.Map;
  * @param check            검사 설정 (길이 · 강도 금지 표현 · 노출 표시어)
  * @param system           system 메시지 본문
  * @param user             user 메시지 본문
+ * @param valueLine        다중 값 항목(C7)의 값 한 줄 (section). 없으면 null
  * @param itemLine         항목이 여러 개인 틀에서 항목 한 줄 (summary · section). 없으면 null
  * @param degreeRules      {{degree_rule}} 에 넣을 줄. 키는 strong · weak · mid · zero
  * @param reliabilityRules {{reliability_rule}} 에 넣을 줄. 키는 insufficient 등
@@ -26,6 +27,7 @@ public record Template(
         String system,
         String user,
         String itemLine,
+        String valueLine,
         Map<String, String> degreeRules,
         Map<String, String> reliabilityRules) {
 

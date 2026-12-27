@@ -41,7 +41,9 @@ user: |
   챕터: {{section.title}}
   {{items}}
 # 항목마다 한 줄. 방향 문장은 끝 마침표를 떼고 들어오므로 값 괄호 뒤에 마침표를 붙인다
-item_line: "{{direction}} ({{value_text}})."
+item_line: "{{direction}}{{value_paren}}."
+# C7 다중 값 항목: item_line 아래에 값마다 한 줄 (값이 하나인 항목에는 안 씀)
+value_line: "- {{value_label}} ({{value_text}}): {{value_direction}}."
 
 reliability_rules:
   insufficient: "- 기록이 적은 지표가 있으면 '아직 기록이 적어' 같은 단서를 붙이고 단정하지 마세요."
