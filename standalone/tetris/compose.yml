@@ -43,6 +43,11 @@ services:
       - ANALYTICS_BASE_URL=http://tetris-analytics:7002
       # 생성 서버 주소 — 본체 comment-engine 과 같은 값
       - ENGINE_SERVERS=${ENGINE_SERVERS:-http://test-gen:9200}
+      # 측정용 (MSA 논문) — 본체 comment-engine 과 같은 값. 비워 두면 끔
+      - ENGINE_MEASURE_SEED=${ENGINE_MEASURE_SEED:-}
+      - ENGINE_LOG_PROMPTS=${ENGINE_LOG_PROMPTS:-false}
+      # 측정용 비교 표현 씨앗 — chips/tetris/compose.yml 과 같은 값
+      - MEASURE_SEED=${MEASURE_SEED:-}
     volumes:
       - ./standalone/tetris/config:/app-config:ro   # 프롬프트 틀(prompts/)도 여기
     healthcheck: *healthcheck
