@@ -1,0 +1,57 @@
+# 테트리스 독립 앱 설정 = 칩 설정(chips/tetris/config/finesse-api.yml)에서 엔진 HTTP 호출 부분
+# (engine.base-url · 타임아웃 · resilience4j engine)을 뺀 것. tetris-analytics 구간은 그대로.
+# 엔진 설정은 comment-engine.yml 복사본을 그대로 읽고, 포트 · 이름 · 프롬프트 폴더만 여기서 정한다.
+server.port: 8092
+spring.application.name: tetris-app
+spring.jackson.property-naming-strategy: SNAKE_CASE
+
+analytics:
+  base-url: ${ANALYTICS_BASE_URL:http://localhost:7002}
+  connect-timeout-ms: 3000    # 연결 3초
+  read-timeout-ms: 25000      # 읽기 25초 (analytics 통계 마감 20초보다 조금 길게)
+
+light:
+  deadline-seconds: 40        # 통계가 끝난 때부터 (모놀리식 app.endpoint.light-seconds)
+  metrics-file: ${APP_CONFIG_DIR:config}/light-metrics.json
+  cache:
+    ttl: 10m
+    max-size: 1000
+    coalesce: true            # 같은 열쇠의 동시 요청을 엔진 호출 하나로 합친다. 측정(S3)에서만 false (LIGHT_CACHE_COALESCE)
+
+heavy:
+  deadline-seconds: 60        # 통계가 끝난 때부터 (설계서 7장 heavy)
+  parallel-sections: 2        # 한 번에 부르는 section 수 (생성 서버 2대)
+  ping-seconds: 10
+  chapters-file: ${APP_CONFIG_DIR:config}/heavy-chapters.json
+  cache:
+    ttl: 10m
+    max-size: 1000
+
+resilience4j:
+  retry:
+    instances:
+      analytics:
+        max-attempts: 2       # 처음 1번 + 다시 1번
+        wait-duration: 1s
+        retry-exceptions:     # 닿지 않을 때만. 늦은 것은 다시 부르지 않음
+          - com.finesse.composite.AnalyticsUnreachableException
+  circuitbreaker:
+    instances:
+      analytics:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50          # 최근 5번 중 50% 실패면
+        wait-duration-in-open-state: 10s    # 10초 열림
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+        allow-health-indicator-to-fail: false
+        record-exceptions:    # 닿지 않거나 답이 없는 것만 실패. 404·503처럼 답한 건 살아 있는 것
+          - com.finesse.composite.AnalyticsUnreachableException
+          - com.finesse.composite.AnalyticsTimeoutException
+
+management.health.circuitbreakers.enabled: true   # /actuator/health 에 회로 상태 (analytics)
+
+# 엔진 프롬프트 틀 = config/prompts (본체 config-repo/prompts 복사본)
+engine.prompts-dir: ${PROMPTS_DIR:${APP_CONFIG_DIR:config}/prompts}
