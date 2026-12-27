@@ -40,9 +40,24 @@ public class EngineConfiguration {
         return settings;
     }
 
+    /** 측정용 seed · 프롬프트 로그. 설정이 없으면 둘 다 꺼짐 (지금과 같음) */
     @Bean
-    GenerationClient generationClient(GenerationSettings settings) {
-        return new GenerationClient(settings);
+    MeasureSettings measureSettings(@Value("${engine.measure.seed:}") String seed,
+                                    @Value("${engine.measure.log-prompts:false}") boolean logPrompts) {
+        MeasureSettings measure = new MeasureSettings(MeasureSettings.parseSeed(seed), logPrompts);
+        if (measure.seedOn()) {
+            log.warn("engine.measure.seed={}: 생성 서버에 측정용 seed를 보냄 (측정용)", measure.seed());
+        }
+        if (measure.logPrompts()) {
+            log.warn("engine.measure.log-prompts=true: 생성 서버에 보내는 프롬프트를 로그 {}에 남김 (측정용)",
+                    MeasureSettings.PROMPT_LOGGER);
+        }
+        return measure;
+    }
+
+    @Bean
+    GenerationClient generationClient(GenerationSettings settings, MeasureSettings measure) {
+        return new GenerationClient(settings, measure);
     }
 
     @Bean

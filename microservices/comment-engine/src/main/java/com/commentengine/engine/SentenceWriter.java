@@ -18,7 +18,8 @@ import org.slf4j.LoggerFactory;
  * 한 문장 만들기 = 생성 + 검사 + 다시 만들기 (설계서 6장 4·5단계). light · section이 같이 쓴다.
  * <ul>
  *   <li>처음 1번 + 다시 2번 = 최대 3번. 검사를 통과하면 바로 끝</li>
- *   <li>다시 만들 때는 같은 메시지 그대로 (temperature가 0이 아니라 매번 다르게 나옴)</li>
+ *   <li>다시 만들 때는 같은 메시지 그대로 (temperature가 0이 아니라 매번 다르게 나옴. 측정용 seed가 켜져 있으면
+ *       몇 번째인지로 seed를 바꿈 — {@link MeasureSettings})</li>
  *   <li>다시 만들기 전에 마감까지 1초 미만이면 그만두고 실패(text null) — 에러가 아님</li>
  *   <li>생성 장애({@link EngineFailure})는 잡지 않고 그대로 올린다 (요청 전체를 그 에러로)</li>
  * </ul>
@@ -65,7 +66,8 @@ public final class SentenceWriter {
                 log.info("[{}] 다시 만들 시간이 없음 ({}번 만듦)", label, attempts);
                 break;
             }
-            Generated generated = client.generate(generationKind, messages, decoding, deadline);
+            // 몇 번째인지 넘긴다 — 측정용 seed가 켜져 있으면 다시 만들 때 seed가 바뀌어야 다른 문장이 나온다
+            Generated generated = client.generate(generationKind, messages, decoding, deadline, attempts + 1);
             attempts++;
             String text = Tidy.apply(generated.text());
             CheckReport report = checker.check(text, items, kind);
