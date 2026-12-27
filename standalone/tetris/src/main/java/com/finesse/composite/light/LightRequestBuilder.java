@@ -56,7 +56,7 @@ public final class LightRequestBuilder {
                 LightCommentTemplates.degree(state),
                 reliability(stats, p.key()),
                 rules(m, state, rng),
-                mustNot(m));
+                mustNot(m, state));
     }
 
     /** low_sample이면 insufficient, 아니면 sufficient — metric_level(caution·unreliable)은 쓰지 않는다 (지침서 부록 A-2) */
@@ -98,8 +98,12 @@ public final class LightRequestBuilder {
         };
     }
 
-    /** 공통 금지 낱말 + 묶음별 낱말 */
-    List<String> mustNot(LightMetrics.Metric m) {
+    /**
+     * 공통 금지 낱말 + 묶음별 낱말 + 방향 반대 말(C3). 방향 반대 말은 칩이 준 방향과 반대인 서술어를 어미까지 붙인 꼴로 막는다
+     * (근거표 v4 「반대 말 목록 — 테트리스 sentence」). 방향이 없는 상태(zero)와 comeback(주어로 방향을 나타냄)에는 넣지 않는다.
+     * 엔진은 요약 검사에서 모든 항목의 낱말을 합쳐 보므로 요약에도 같이 걸린다 (C3 안 가, 12/27 윤세연).
+     */
+    List<String> mustNot(LightMetrics.Metric m, String state) {
         List<String> words = new ArrayList<>(metrics.commonMustNot());
         switch (m.group()) {
             case LightCommentTemplates.VS_APM, LightCommentTemplates.CHEESE, LightCommentTemplates.TENDENCY ->
@@ -110,6 +114,42 @@ public final class LightRequestBuilder {
                 // rank·comeback은 더하지 않음
             }
         }
+        words.addAll(opposite(m.group(), state));
         return List.copyOf(words);
+    }
+
+    private static final List<String> TENDENCY_UP_NOT = List.of("옅습니다", "옅은", "옅지", "옅고", "옅다");
+    private static final List<String> TENDENCY_DOWN_NOT = List.of("짙습니다", "짙은", "짙지", "짙고", "짙다");
+
+    /** 방향 반대 말 (C3). 위(+) = high · mid+ · weak+, 아래(−) = low · mid- · weak- */
+    static List<String> opposite(String group, String state) {
+        boolean up = state.equals("high") || state.endsWith("+");
+        boolean down = state.equals("low") || state.endsWith("-");
+        if (!up && !down) {
+            return List.of();
+        }
+        return switch (group) {
+            case LightCommentTemplates.RANK -> up
+                    ? List.of("밀립니다", "밀리는", "밀리지", "밀리고", "밀린다")
+                    : List.of("앞섭니다", "앞서는", "앞서지", "앞서고", "앞선다");
+            case LightCommentTemplates.VS_APM -> up ? List.of("작은 편", "작습니다", "작고") : List.of("큰 편", "큽니다");
+            case LightCommentTemplates.TENDENCY -> up ? TENDENCY_UP_NOT : TENDENCY_DOWN_NOT;
+            case LightCommentTemplates.CHEESE -> up
+                    ? concat(TENDENCY_UP_NOT, List.of("약합니다", "약한", "약하지", "약하고", "약하다"))
+                    : concat(TENDENCY_DOWN_NOT, List.of("강합니다", "강한", "강하지", "강하고", "강하다"));
+            case LightCommentTemplates.STRENGTH_SPLIT -> up
+                    ? List.of("떨어집니다", "떨어지는", "떨어지고", "떨어진다", "낮습니다", "낮은 편")
+                    : List.of("높습니다", "높은 편", "높지만", "높고", "높다");
+            case LightCommentTemplates.SESSION -> up
+                    ? List.of("처집니다", "처지는", "처지기", "처지고", "처진다", "떨어집니다", "떨어지는")
+                    : List.of("오릅니다", "오르는", "오르기", "오르고", "오른다", "올라갑니다");
+            default -> List.of(); // comeback
+        };
+    }
+
+    private static List<String> concat(List<String> a, List<String> b) {
+        List<String> all = new ArrayList<>(a);
+        all.addAll(b);
+        return List.copyOf(all);
     }
 }
