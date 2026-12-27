@@ -132,7 +132,7 @@ public final class ChessLightItems {
         String state = state(p);
         return new Item(p.key(), m.label(), m.meaning(), valueText(p.key(), p.value()), direction(p.key(), state),
                 degree(state), p.samples() < reliableSampleGames ? INSUFFICIENT : SUFFICIENT,
-                rules(m.kind()), mustNot(m.kind()));
+                rules(m.kind()), mustNot(m.kind(), state));
     }
 
     /** 엔진이 문장을 못 만든 항목에 칩이 쓰는 문장 — 숫자는 문장 끝 괄호 안에만 (엔진 NUMBER 검사와 같은 규칙) */
@@ -266,7 +266,12 @@ public final class ChessLightItems {
         };
     }
 
-    static List<String> mustNot(Kind kind) {
+    /**
+     * 공통 금지 낱말 + 묶음별 낱말 + 방향 반대 말(C3). 방향 반대 말은 칩이 준 방향과 반대인 서술어를 어미까지 붙인 꼴로 막는다
+     * (근거표 v4 「반대 말 목록 — 체스 sentence」). 방향이 없는 상태(zero)와 COLOR · COMEBACK(주어로 방향을 나타냄)에는 넣지 않는다.
+     * 엔진은 요약 검사에서 모든 항목의 낱말을 합쳐 보므로 요약에도 같이 걸린다 (C3 안 가, 12/27 윤세연).
+     */
+    static List<String> mustNot(Kind kind, String state) {
         List<String> words = new ArrayList<>(COMMON_MUST_NOT);
         switch (kind) {
             case COLOR -> words.add("상대보다");
@@ -276,6 +281,30 @@ public final class ChessLightItems {
                 // RANK·COMEBACK은 더하지 않음
             }
         }
+        words.addAll(opposite(kind, state));
         return List.copyOf(words);
+    }
+
+    private static final List<String> RANK_UP_NOT = List.of("밀립니다", "밀리는", "밀리지", "밀리고", "밀린다");
+    private static final List<String> RANK_DOWN_NOT = List.of("앞섭니다", "앞서는", "앞서지", "앞서고", "앞선다");
+    private static final List<String> HIGH_NOT = List.of("높습니다", "높은 편", "높지만", "높고", "높다");
+
+    /** 방향 반대 말 (C3). 위(+) = high · mid+ · weak+, 아래(−) = low · mid- · weak- */
+    static List<String> opposite(Kind kind, String state) {
+        boolean up = state.equals("high") || state.endsWith("+");
+        boolean down = state.equals("low") || state.endsWith("-");
+        if (!up && !down) {
+            return List.of();
+        }
+        return switch (kind) {
+            case RANK -> up ? RANK_UP_NOT : RANK_DOWN_NOT;
+            case STRENGTH -> up
+                    ? List.of("떨어집니다", "떨어지는", "떨어지지", "떨어지고", "떨어진다", "낮습니다", "낮은 편")
+                    : HIGH_NOT;
+            case AFTER_LOSS -> up
+                    ? List.of("낮습니다", "낮은 편", "낮지만", "낮고", "낮다", "떨어집니다", "떨어지는")
+                    : HIGH_NOT;
+            case COLOR, COMEBACK -> List.of();
+        };
     }
 }
