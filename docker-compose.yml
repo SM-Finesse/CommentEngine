@@ -89,6 +89,9 @@ services:
       - CONFIG_DIR=/config-repo
       # 생성 서버 주소 (쉼표로 여러 대). 진짜 llm-server: .env 에 ENGINE_SERVERS=http://<11번>:8081,http://<13번>:8081
       - ENGINE_SERVERS=${ENGINE_SERVERS:-http://test-gen:9200}
+      # 측정용 (MSA 논문). 비워 두면 끔 — .env 에 ENGINE_MEASURE_SEED=정수, ENGINE_LOG_PROMPTS=true
+      - ENGINE_MEASURE_SEED=${ENGINE_MEASURE_SEED:-}
+      - ENGINE_LOG_PROMPTS=${ENGINE_LOG_PROMPTS:-false}
     volumes:
       - ./config-repo:/config-repo:ro   # 프롬프트 틀(prompts/)도 여기. 문구를 바꾸면 restart 만 (다시 빌드 없음)
     healthcheck: *healthcheck

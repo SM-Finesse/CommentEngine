@@ -214,4 +214,30 @@ class HeavyChaptersTest {
             assertThat(body).as(key).doesNotContain("secret_user").doesNotContain("ab*cd");
         }
     }
+
+    /** 측정용 씨앗(measure.seed)이 있으면 비교 표현은 (씨앗, 유저, 통계 시각, 챕터)로 정해진다 — 부르는 순서와 상관없음 */
+    @Test
+    void 측정용_씨앗이면_같은_입력에_같은_비교_표현() {
+        StatsResponse s = stats(FULL_STATS);
+        HeavyChapters a = new HeavyChapters(BOOK, new Random(1), 20261229L);
+        HeavyChapters b = new HeavyChapters(BOOK, new Random(2), 20261229L);
+
+        String first = a.request("attack", s, 60_000).orElseThrow().section().description();
+        for (String key : List.of("playstyle", "defense", "attack", "playstyle")) {
+            b.request(key, s, 60_000); // 앞에 다른 챕터를 몇 번 불러도
+        }
+        assertThat(b.request("attack", s, 60_000).orElseThrow().section().description()).isEqualTo(first);
+        assertThat(a.request("attack", s, 60_000).orElseThrow().section().description()).isEqualTo(first);
+    }
+
+    @Test
+    void 측정용_씨앗이_없으면_지금처럼_주어진_난수를_쓴다() {
+        StatsResponse s = stats(FULL_STATS);
+        HeavyChapters withNull = new HeavyChapters(BOOK, new Random(7), null);
+        HeavyChapters old = new HeavyChapters(BOOK, new Random(7));
+        for (String key : List.of("attack", "defense", "playstyle", "attack")) {
+            assertThat(withNull.request(key, s, 60_000).orElseThrow().section().description())
+                    .as(key).isEqualTo(old.request(key, s, 60_000).orElseThrow().section().description());
+        }
+    }
 }
