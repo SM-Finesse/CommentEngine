@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.commentengine.api.Item;
+import com.commentengine.api.ItemValue;
 import com.commentengine.api.SectionRequest;
 import com.finesse.composite.heavy.HeavyChapterBook.Chapter;
 import com.finesse.composite.heavy.HeavyChapterBook.ChapterItem;
@@ -56,7 +57,7 @@ class HeavyChaptersTest {
 
     static final Map<String, List<String>> EXPECTED_ITEMS = Map.of(
             "tr_trend", List.of("tr_trend_delta"),
-            "playstyle", List.of("delta_opener", "delta_plonk", "delta_stride", "delta_inf_ds"),
+            "playstyle", List.of("playstyle"),   // C7: 성향 4개는 다중 값 항목 하나
             "attack", List.of("delta_app", "delta_weighted_app"),
             "defense", List.of("delta_vs_apm", "delta_cheese_index"),
             "strength_split", List.of("strength_split"),
@@ -95,23 +96,25 @@ class HeavyChaptersTest {
         }
     }
 
-    /** 12/6 플레이스타일만 비교 기준 줄 앞에 "각주 예시:" 줄 — 방향이 같은 성향끼리 묶은 문장, 값은 value_text 그대로 */
+    /** C7: 플레이스타일은 성향 4개를 항목 하나의 values로 — 칩이 묶은 예시 문장(각주 예시)은 더 만들지 않는다 */
     @Test
-    void 플레이스타일_묶은_각주_예시() {
+    void 플레이스타일은_다중_값_항목_하나() {
         StatsResponse s = stats(FULL_STATS);
-        String[] lines = chapters.request("playstyle", s, 60_000).orElseThrow().section().description().split("\n");
-        String compareLine = lines[lines.length - 1];
-        String phrase = compareLine.substring("비교 기준은 '".length(), compareLine.indexOf("'를"));
+        SectionRequest req = chapters.request("playstyle", s, 60_000).orElseThrow();
 
-        // opener +0.3 high, plonk -0.05 보통 범위(mid-), stride +0.1 보통 범위(mid+), inf_ds -0.3 low
-        assertThat(lines[lines.length - 2]).isEqualTo("각주 예시: " + phrase
-                + " Opener 성향(+0.30)은 짙게 나타나고, Plonk 성향(-0.05)은 조금 옅지만 차이는 크지 않습니다."
-                + " Stride 성향(+0.10)은 상대보다 조금 짙지만 차이는 크지 않고,"
-                + " Infinite Downstack 성향(-0.30)은 상대보다 옅게 나타납니다.");
+        assertThat(req.items()).hasSize(1);
+        Item item = req.items().get(0);
+        assertThat(item.key()).isEqualTo("playstyle");
+        assertThat(item.valueText()).isNull();
+        assertThat(item.values()).extracting(ItemValue::label)
+                .containsExactly("Opener 성향", "Plonk 성향", "Stride 성향", "Infinite Downstack 성향");
+        assertThat(item.values()).extracting(ItemValue::valueText).containsExactly("+0.30", "-0.05", "+0.10", "-0.30");
+        assertThat(item.values()).allSatisfy(v -> assertThat(v.direction()).isNotBlank());
+        assertThat(req.section().description()).doesNotContain("각주 예시");
 
         for (String other : List.of("tr_trend", "attack", "defense", "strength_split", "comeback_rate", "session_vs_slope")) {
-            assertThat(chapters.request(other, s, 60_000).orElseThrow().section().description())
-                    .as(other).doesNotContain("각주 예시");
+            assertThat(chapters.request(other, s, 60_000).orElseThrow().items())
+                    .as(other).noneMatch(Item::multiValue);
         }
     }
 
@@ -144,8 +147,8 @@ class HeavyChaptersTest {
         // 지침서 예시는 defense였지만 Defense의 두 값은 double(null 불가)이라, Double 칸인 playstyle로 확인
         String noStride = FULL_STATS.replace("\"delta_stride\": 0.1, ", "");
         SectionRequest playstyle = chapters.request("playstyle", stats(noStride), 60_000).orElseThrow();
-        assertThat(playstyle.items()).extracting(Item::key)
-                .containsExactly("delta_opener", "delta_plonk", "delta_inf_ds");
+        assertThat(playstyle.items().get(0).values()).extracting(ItemValue::label)
+                .containsExactly("Opener 성향", "Plonk 성향", "Infinite Downstack 성향");
 
         String noDefense = FULL_STATS.replace(
                 "\"defense\": {\"delta_vs_apm\": 0.069, \"delta_cheese_index\": -8.949},", "");

@@ -2,6 +2,8 @@ package com.finesse.composite.heavy;
 
 import com.commentengine.api.EngineContext;
 import com.commentengine.api.Item;
+import com.commentengine.api.Degree;
+import com.commentengine.api.ItemValue;
 import com.commentengine.api.Section;
 import com.commentengine.api.SectionRequest;
 import com.finesse.composite.MeasureSeed;
@@ -69,14 +71,25 @@ public final class HeavyChapters {
         }
         DeltaMetrics dm = stats == null ? null : stats.deltaMetrics();
         List<Item> items = new ArrayList<>();
-        List<PlaystyleExample.Entry> playstyle = new ArrayList<>();
+        List<ItemValue> playstyle = new ArrayList<>();   // C7: 성향 값들을 항목 하나의 values로
+        Degree playstyleDegree = null;
+        String playstyleReliability = "sufficient";
+        List<String> chapterMustNot = List.of();
         if (dm != null) {
             List<String> mustNot = new ArrayList<>(book.commonMustNot());
             mustNot.addAll(chapter.mustNot());
+            chapterMustNot = List.copyOf(mustNot);
             for (ChapterItem ci : chapter.items()) {
                 Direction direction = direction(ci, dm);
                 if (direction == null) {
                     continue;   // 값이 없는 지표는 항목에서 뺀다
+                }
+                if (HeavyDirections.PLAYSTYLE_KEYS.contains(ci.key())) {
+                    playstyle.add(new ItemValue(ci.label(),
+                            HeavyDirections.valueText(ci.key(), value(ci.key(), dm)), direction.text()));
+                    playstyleDegree = stronger(playstyleDegree, direction.degree());
+                    playstyleReliability = weaker(playstyleReliability, reliability(ci.key(), dm));
+                    continue;
                 }
                 items.add(new Item(
                         ci.key(),
@@ -88,21 +101,36 @@ public final class HeavyChapters {
                         reliability(ci.key(), dm),
                         List.of(),   // section 틀은 항목 rules를 쓰지 않는다. 챕터 규칙은 description으로
                         List.copyOf(mustNot)));
-                if (HeavyDirections.PLAYSTYLE_KEYS.contains(ci.key())) {
-                    double v = value(ci.key(), dm);
-                    playstyle.add(new PlaystyleExample.Entry(
-                            ci.label(), HeavyDirections.valueText(ci.key(), v), directions.zone(ci.key(), v)));
-                }
             }
+        }
+        if (!playstyle.isEmpty()) {
+            items.add(new Item(PLAYSTYLE_ITEM_KEY, PLAYSTYLE_LABEL, PLAYSTYLE_MEANING, null, PLAYSTYLE_DIRECTION,
+                    playstyleDegree, playstyleReliability, List.of(), chapterMustNot, List.copyOf(playstyle)));
         }
         if (items.isEmpty()) {
             return Optional.empty();
         }
         String phrase = chapter.compare() ? pickPhrase(chapter.key(), stats) : null;
-        String example = "playstyle".equals(chapter.key()) ? PlaystyleExample.build(playstyle, phrase) : null;
-        Section section = new Section(chapter.key(), chapter.title(), description(chapter, phrase, example));
+        Section section = new Section(chapter.key(), chapter.title(), description(chapter, phrase, null));
         EngineContext context = new EngineContext(book.context().name(), book.context().rules());
         return Optional.of(new SectionRequest(context, section, List.copyOf(items), deadlineMs));
+    }
+
+    /** C7 플레이스타일 다중 값 항목 */
+    static final String PLAYSTYLE_ITEM_KEY = "playstyle";
+    static final String PLAYSTYLE_LABEL = "플레이스타일 성향";
+    static final String PLAYSTYLE_MEANING = "같은 실력대 기준 성향 값에서 상대 값을 뺀 차이 네 가지";
+    static final String PLAYSTYLE_DIRECTION = "성향마다 상대와 견준 방향이 아래와 같습니다.";
+
+    private static final List<Degree> STRENGTH = List.of(Degree.ZERO, Degree.WEAK, Degree.MID, Degree.STRONG);
+    private static final List<String> RELIABILITY = List.of("sufficient", "moderate", "insufficient");
+
+    static Degree stronger(Degree a, Degree b) {
+        return a == null || STRENGTH.indexOf(b) > STRENGTH.indexOf(a) ? b : a;
+    }
+
+    static String weaker(String a, String b) {
+        return RELIABILITY.indexOf(b) > RELIABILITY.indexOf(a) ? b : a;
     }
 
     private String pickPhrase(String chapterKey, StatsResponse stats) {
