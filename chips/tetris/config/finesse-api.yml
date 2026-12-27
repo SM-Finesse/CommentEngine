@@ -21,6 +21,10 @@ light:
     max-size: 1000
     coalesce: true            # 같은 열쇠의 동시 요청을 엔진 호출 하나로 합친다. 측정(S3)에서만 false (LIGHT_CACHE_COALESCE)
 
+# 측정용 (MSA 논문). 비어 있으면 끔 — 비교 표현을 지금처럼 무작위로 고른다
+measure:
+  seed: ${MEASURE_SEED:}      # 정수를 주면 light · heavy 비교 표현을 (씨앗, 유저, 통계 시각 …)으로 고름
+
 heavy:
   deadline-seconds: 60        # 통계가 끝난 때부터 (설계서 7장 heavy)
   parallel-sections: 2        # 한 번에 부르는 section 수 (생성 서버 2대)
