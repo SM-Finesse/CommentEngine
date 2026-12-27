@@ -6,6 +6,7 @@ import com.finesse.backend.calc.domain.HighlightJudgement;
 import com.finesse.backend.calc.domain.HighlightStats;
 import com.finesse.backend.calc.domain.JudgedMetric;
 import com.finesse.backend.calc.domain.MetricReliability;
+import com.finesse.backend.calc.domain.ReliabilityReason;
 import com.finesse.backend.calc.domain.ReliabilityReport;
 import com.finesse.backend.calc.domain.MatchResult;
 import com.finesse.backend.calc.domain.MatchSeriesStats;
@@ -317,11 +318,20 @@ public class StatsService {
         report.metrics().forEach((key, m) -> {
             String level = DELTA_METRICS.contains(key) ? null : metricLevel(m.caution());
             boolean userLabels = !"delta_comeback".equals(key);
+            boolean low = userLabels && m.sampleInsufficient();
             out.put(key, new StatsResponse.MetricReliability(level,
-                    userLabels && m.sampleInsufficient() ? Boolean.TRUE : null,
-                    userLabels && m.suspiciousData() ? Boolean.TRUE : null));
+                    low ? Boolean.TRUE : null,
+                    userLabels && m.suspiciousData() ? Boolean.TRUE : null,
+                    low && referenceSampleOnly(m) ? Boolean.TRUE : null));
         });
         return out;
+    }
+
+    /** 표본 부족 근거가 2단계 기준 표본 미달 하나뿐인지 (C6 moderate) */
+    static boolean referenceSampleOnly(MetricReliability m) {
+        return m.reasons().stream().filter(ReliabilityReason::sampleInsufficiency)
+                .allMatch(r -> r == ReliabilityReason.BELOW_REFERENCE_SAMPLE)
+                && m.reasons().contains(ReliabilityReason.BELOW_REFERENCE_SAMPLE);
     }
 
     private static String metricLevel(MetricCaution caution) {

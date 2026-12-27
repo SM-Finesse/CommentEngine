@@ -59,12 +59,22 @@ public final class LightRequestBuilder {
                 mustNot(m));
     }
 
-    /** low_sample이면 insufficient, 아니면 sufficient — metric_level(caution·unreliable)은 쓰지 않는다 (지침서 부록 A-2) */
+    /**
+     * low_sample이면 insufficient, 아니면 sufficient — metric_level(caution·unreliable)은 쓰지 않는다 (지침서 부록 A-2).
+     * C6: 표본 부족 근거가 2단계 기준 표본 미달뿐이면(reference_sample_only) moderate
+     */
     static String reliability(StatsResponse stats, String key) {
         StatsResponse.DeltaMetrics d = stats.deltaMetrics();
         Map<String, StatsResponse.MetricReliability> r = d == null ? null : d.reliability();
-        StatsResponse.MetricReliability mr = r == null ? null : r.get(key);
-        return mr != null && Boolean.TRUE.equals(mr.lowSample()) ? "insufficient" : "sufficient";
+        return level(r == null ? null : r.get(key));
+    }
+
+    /** 신뢰도 단계 (light · heavy 같이 씀) */
+    public static String level(StatsResponse.MetricReliability mr) {
+        if (mr == null || !Boolean.TRUE.equals(mr.lowSample())) {
+            return "sufficient";
+        }
+        return Boolean.TRUE.equals(mr.referenceSampleOnly()) ? "moderate" : "insufficient";
     }
 
     /**

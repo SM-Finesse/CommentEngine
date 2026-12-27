@@ -1,5 +1,6 @@
 package com.finesse.composite.heavy;
 
+import com.finesse.composite.light.LightRequestBuilder;
 import com.commentengine.api.EngineContext;
 import com.commentengine.api.Item;
 import com.commentengine.api.Section;
@@ -167,10 +168,9 @@ public final class HeavyChapters {
         };
     }
 
-    /** light(조각 8)와 같은 규칙: low_sample이면 insufficient */
+    /** light(조각 8)와 같은 규칙: low_sample이면 insufficient, 2단계 기준 표본 미달뿐이면 moderate (C6) */
     static String reliability(String key, DeltaMetrics dm) {
         Map<String, MetricReliability> map = dm.reliability();
-        MetricReliability r = map == null ? null : map.get(key);
-        return r != null && Boolean.TRUE.equals(r.lowSample()) ? "insufficient" : "sufficient";
+        return LightRequestBuilder.level(map == null ? null : map.get(key));
     }
 }

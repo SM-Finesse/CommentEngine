@@ -127,12 +127,15 @@ public record StatsResponse(
      *   Δ 8종은 넣지 않는다(프론트 요청 11/2).
      * lowSample·suspicious: 유저 단위 "표본 부족"·"의심 데이터 포함" — true일 때만 넣고 false는 null.
      *   delta_comeback은 유저 단위 판정을 하지 않아 metricLevel만 넣는다.
+     * referenceSampleOnly: 표본 부족 근거가 2단계 기준 표본 미달(BELOW_REFERENCE_SAMPLE) 하나뿐이면 true (C6 moderate).
+     *   lowSample이 true일 때만 넣고, 아니면 null.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record MetricReliability(
             @JsonProperty("metric_level") String metricLevel,
             @JsonProperty("low_sample") Boolean lowSample,
-            Boolean suspicious
+            Boolean suspicious,
+            @JsonProperty("reference_sample_only") Boolean referenceSampleOnly
     ) {
     }
 
