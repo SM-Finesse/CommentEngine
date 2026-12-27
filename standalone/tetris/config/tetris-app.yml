@@ -11,7 +11,7 @@ analytics:
   read-timeout-ms: 25000      # 읽기 25초 (analytics 통계 마감 20초보다 조금 길게)
 
 light:
-  deadline-seconds: 40        # 통계가 끝난 때부터 (모놀리식 app.endpoint.light-seconds)
+  deadline-seconds: 20        # 통계가 끝난 때부터 (C4: 40 → 20)
   metrics-file: ${APP_CONFIG_DIR:config}/light-metrics.json
   cache:
     ttl: 10m
