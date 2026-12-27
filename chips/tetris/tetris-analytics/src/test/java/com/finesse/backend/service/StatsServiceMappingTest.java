@@ -12,6 +12,7 @@ import com.finesse.backend.calc.domain.MetricCaution;
 import com.finesse.backend.calc.domain.MetricReliability;
 import com.finesse.backend.calc.domain.ProfileWindowDeltaStats;
 import com.finesse.backend.calc.domain.RecentWinLossStats;
+import com.finesse.backend.calc.domain.ReliabilityReason;
 import com.finesse.backend.calc.domain.ReliabilityReport;
 import com.finesse.backend.calc.domain.RivalryStats;
 import com.finesse.backend.calc.domain.StatResult;
@@ -328,11 +329,32 @@ class StatsServiceMappingTest {
                 StatsService.reliability(new ReliabilityReport("test", metrics));
 
         assertThat(mapped).containsExactly(
-                Map.entry("delta_opener", new StatsResponse.MetricReliability(null, null, null)),
-                Map.entry("delta_app", new StatsResponse.MetricReliability(null, true, true)),
-                Map.entry("strength_split", new StatsResponse.MetricReliability("caution", true, null)),
-                Map.entry("session_vs_slope", new StatsResponse.MetricReliability("caution", null, null)),
-                Map.entry("delta_comeback", new StatsResponse.MetricReliability("unreliable", null, null)));
+                Map.entry("delta_opener", new StatsResponse.MetricReliability(null, null, null, null)),
+                Map.entry("delta_app", new StatsResponse.MetricReliability(null, true, true, null)),
+                Map.entry("strength_split", new StatsResponse.MetricReliability("caution", true, null, null)),
+                Map.entry("session_vs_slope", new StatsResponse.MetricReliability("caution", null, null, null)),
+                Map.entry("delta_comeback", new StatsResponse.MetricReliability("unreliable", null, null, null)));
+    }
+
+    @Test
+    void 표본_부족_근거가_2단계_기준_표본_미달뿐이면_reference_sample_only() {
+        Map<String, MetricReliability> metrics = new LinkedHashMap<>();
+        metrics.put("strength_split", withReasons(Set.of(ReliabilityReason.BELOW_REFERENCE_SAMPLE)));
+        metrics.put("session_vs_slope", withReasons(Set.of(ReliabilityReason.BELOW_REFERENCE_SAMPLE,
+                ReliabilityReason.BELOW_MIN_SAMPLE)));
+        metrics.put("delta_app", withReasons(Set.of(ReliabilityReason.BELOW_REFERENCE_SAMPLE,
+                ReliabilityReason.OUTLIER_IMPACT)));
+
+        Map<String, StatsResponse.MetricReliability> mapped =
+                StatsService.reliability(new ReliabilityReport("test", metrics));
+
+        assertThat(mapped.get("strength_split").referenceSampleOnly()).as("2단계만").isTrue();
+        assertThat(mapped.get("session_vs_slope").referenceSampleOnly()).as("1단계도 걸림").isNull();
+        assertThat(mapped.get("delta_app").referenceSampleOnly()).as("의심 사유는 상관없음").isTrue();
+    }
+
+    private static MetricReliability withReasons(Set<ReliabilityReason> reasons) {
+        return new MetricReliability(MetricCaution.NONE, true, false, reasons, Map.of(), null, null, null, null, null, null);
     }
 
     @Test
