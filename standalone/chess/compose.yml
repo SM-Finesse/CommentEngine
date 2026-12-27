@@ -22,6 +22,11 @@ x-healthcheck: &healthcheck
   start_period: 10s
 
 services:
+  # 독립 앱 측정 때는 엔진 컨테이너를 띄우지 않는다 (엔진은 앱 안에 있음). 본체 comment-engine 에 프로필을 붙여서
+  # 이 파일을 겹치면 기본으로는 빠진다. 굳이 띄우려면 --profile msa-engine
+  comment-engine:
+    profiles: ["msa-engine"]
+
   # 본체 gateway에 이 앱의 경로 파일 하나를 꽂는다
   gateway:
     volumes:
