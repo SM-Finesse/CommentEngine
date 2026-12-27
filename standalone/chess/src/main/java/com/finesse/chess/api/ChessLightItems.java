@@ -27,6 +27,8 @@ public final class ChessLightItems {
 
     static final String SUFFICIENT = "sufficient";
     static final String INSUFFICIENT = "insufficient";
+    /** C6: 기준 판 수 이상이지만 그 2배 미만 (근거표 v4, 20~39판) */
+    static final String MODERATE = "moderate";
 
     static final EngineContext CONTEXT = new EngineContext("체스 전적 하이라이트", List.of(
             "다른 유저와 비교하지 마세요('다른 유저', '평균적인 플레이어', '상위 몇 %').",
@@ -121,17 +123,25 @@ public final class ChessLightItems {
         };
     }
 
-    /** @param reliableSampleGames 이보다 적은 게임으로 낸 값이면 insufficient */
+    /** @param reliableSampleGames 이보다 적은 게임으로 낸 값이면 insufficient, 그 2배보다 적으면 moderate (C6) */
     public static LightRequest request(List<Pick> picks, int deadlineMs, int reliableSampleGames) {
         List<Item> items = picks.stream().map(p -> item(p, reliableSampleGames)).toList();
         return new LightRequest(CONTEXT, items, deadlineMs);
+    }
+
+    /** 그 지표에 쓴 게임 수로 단계를 정한다: 기준 미만 insufficient, 기준의 2배 미만 moderate (C6), 그 이상 sufficient */
+    static String reliability(int samples, int reliableSampleGames) {
+        if (samples < reliableSampleGames) {
+            return INSUFFICIENT;
+        }
+        return samples < 2 * reliableSampleGames ? MODERATE : SUFFICIENT;
     }
 
     static Item item(Pick p, int reliableSampleGames) {
         Metric m = METRICS.get(p.key());
         String state = state(p);
         return new Item(p.key(), m.label(), m.meaning(), valueText(p.key(), p.value()), direction(p.key(), state),
-                degree(state), p.samples() < reliableSampleGames ? INSUFFICIENT : SUFFICIENT,
+                degree(state), reliability(p.samples(), reliableSampleGames),
                 rules(m.kind()), mustNot(m.kind()));
     }
 

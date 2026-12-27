@@ -45,9 +45,13 @@ class ChessLightItemsTest {
 
     @Test
     void 신뢰도는_지표에_쓴_판수로() {
-        Item enough = ChessLightItems.item(new ChessLightItems.Pick("delta_accuracy", 5, "high", 20), 20);
+        Item enough = ChessLightItems.item(new ChessLightItems.Pick("delta_accuracy", 5, "high", 40), 20);
+        Item moderate = ChessLightItems.item(new ChessLightItems.Pick("delta_accuracy", 5, "high", 20), 20);
+        Item moderateTop = ChessLightItems.item(new ChessLightItems.Pick("delta_accuracy", 5, "high", 39), 20);
         Item few = ChessLightItems.item(new ChessLightItems.Pick("delta_accuracy", 5, "high", 19), 20);
         assertThat(enough.reliability()).isEqualTo("sufficient");
+        assertThat(moderate.reliability()).as("C6: 20~39판").isEqualTo("moderate");
+        assertThat(moderateTop.reliability()).isEqualTo("moderate");
         assertThat(few.reliability()).isEqualTo("insufficient");
         assertThat(few.mustNot()).contains("다른 유저");
     }
