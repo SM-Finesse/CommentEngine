@@ -8,8 +8,9 @@
 #   → 입력 줄을 항목마다 "방향 문장 (값)." 예시 문장으로 바꿈. 그대로 옮겨 적어도 모든 검사를 통과한다
 #     (sentence 틀의 '예시:'와 같은 방식. 모놀리식도 v3.3부터 입력과 같은 방향의 예시를 줬음)
 #   → 길이 범위를 예시를 그대로 옮긴 길이에 맞춤 (모놀리식 heavy는 길이를 검사하지 않았음)
+# v3 (12/27, C7 실험): 다중 값 항목 — item_line을 {{value_paren}}로(값 없으면 괄호째 뺌), 값마다 value_line 한 줄 추가. 값 하나인 항목의 프롬프트는 v2와 같음
 
-version: section-v2
+version: section-v3
 
 decoding:
   temperature: 0.4

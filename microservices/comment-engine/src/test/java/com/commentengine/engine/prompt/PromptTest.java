@@ -67,7 +67,7 @@ class PromptTest {
         assertThat(summary.itemLine()).isNotBlank();
 
         Template section = templates.get(TemplateKind.SECTION);
-        assertThat(section.version()).isEqualTo("section-v2");
+        assertThat(section.version()).isEqualTo("section-v3");
         assertThat(section.check().minLength()).isEqualTo(15);
         assertThat(section.check().maxLength()).isEqualTo(250);
         assertThat(section.check().degreeForbidden()).isEmpty();
