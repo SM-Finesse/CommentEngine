@@ -12,3 +12,7 @@ engine:
   gate.permits: 1             # 서버 한 대에 한 번에 보내는 수
   prompts-dir: ${PROMPTS_DIR:${CONFIG_DIR:../../config-repo}/prompts}
   model-name: ${ENGINE_MODEL_NAME:qwen2.5-1.5b-instruct}   # 응답 versions.model (생성 서버가 모델 이름을 안 줌)
+  # 측정용 (MSA 논문). 기본은 둘 다 꺼짐 — 운영은 건드리지 않는다
+  measure:
+    seed: ${ENGINE_MEASURE_SEED:}                 # 정수를 주면 생성 서버에 seed 칸을 보냄 (생성 서버가 seed 칸을 받는 버전이어야 함)
+    log-prompts: ${ENGINE_LOG_PROMPTS:false}      # true면 보내는 프롬프트를 로거 measure.prompt에 남김

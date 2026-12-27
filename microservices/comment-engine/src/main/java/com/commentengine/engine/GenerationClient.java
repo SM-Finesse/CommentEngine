@@ -35,11 +35,13 @@ import tools.jackson.databind.json.JsonMapper;
 public final class GenerationClient {
 
     private static final Logger log = LoggerFactory.getLogger(GenerationClient.class);
+    private static final Logger promptLog = LoggerFactory.getLogger(MeasureSettings.PROMPT_LOGGER);
     private static final String PATH = "/v1/generate";
     /** 이보다 남은 시간이 짧으면 보내지 않는다 */
     private static final Duration MIN_REMAINING = Duration.ofSeconds(1);
 
     private final GenerationSettings settings;
+    private final MeasureSettings measure;
     private final HttpClient http;
     private final JsonMapper json = JsonMapper.builder().build();
     private final AtomicInteger cursor = new AtomicInteger();
@@ -47,7 +49,13 @@ public final class GenerationClient {
     private final Map<String, ServerGate> gates = new ConcurrentHashMap<>();
 
     public GenerationClient(GenerationSettings settings) {
+        this(settings, MeasureSettings.OFF);
+    }
+
+    /** @param measure 측정용 seed · 프롬프트 로그 (기본 {@link MeasureSettings#OFF}) */
+    public GenerationClient(GenerationSettings settings, MeasureSettings measure) {
         this.settings = settings;
+        this.measure = measure;
         this.http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(settings.connectTimeout())
@@ -61,7 +69,26 @@ public final class GenerationClient {
      * @throws EngineFailure LLM_TIMEOUT · LLM_UNAVAILABLE(+Retry-After) · LLM_FORMAT
      */
     public Generated generate(GenerationKind kind, List<Message> messages, Decoding decoding, Instant deadline) {
-        String body = body(messages, decoding);
+        return generate(kind, messages, decoding, deadline, 1);
+    }
+
+    /**
+     * 생성한다.
+     *
+     * @param write 몇 번째로 만드는지 (처음 1, 검사 실패로 다시 만들 때 2 · 3). 측정용 seed를 정할 때만 쓴다
+     * @return 생성 서버가 200으로 돌려준 문장. 빈 문자열도 그대로 돌려준다 (검사 FORMAT이 잡음)
+     * @throws EngineFailure LLM_TIMEOUT · LLM_UNAVAILABLE(+Retry-After) · LLM_FORMAT
+     */
+    public Generated generate(GenerationKind kind, List<Message> messages, Decoding decoding, Instant deadline,
+                              int write) {
+        String prompt = body(messages, decoding, null);
+        Integer seed = measure.seedOn() ? measure.seedFor(prompt, write) : null;
+        String body = seed == null ? prompt : body(messages, decoding, seed);
+        if (measure.logPrompts()) {
+            // 장애로 다른 서버에 다시 보낼 때는 같은 몸통이라 한 번만 남긴다
+            promptLog.info("kind={} write={} seed={} sha256={} body={}",
+                    kind, write, seed, MeasureSettings.sha256Hex(prompt), prompt);
+        }
         boolean lastWasTimeout = false;
         for (int attempt = 1; attempt <= settings.maxAttempts(); attempt++) {
             if (remaining(deadline).compareTo(MIN_REMAINING) < 0) {
@@ -149,8 +176,11 @@ public final class GenerationClient {
                 "생성 서버 " + settings.maxAttempts() + "번 실패");
     }
 
-    /** 생성 규약의 칸 4개만 (다른 칸을 넣으면 422) */
-    private String body(List<Message> messages, Decoding decoding) {
+    /**
+     * 생성 규약의 칸 4개만 (다른 칸을 넣으면 422). 측정용 seed가 켜져 있을 때만 seed 칸을 더한다
+     * (생성 서버가 seed 칸을 받는 버전이어야 함).
+     */
+    private String body(List<Message> messages, Decoding decoding, Integer seed) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("messages", messages.stream()
                 .map(m -> Map.of("role", m.role(), "content", m.content()))
@@ -158,6 +188,9 @@ public final class GenerationClient {
         body.put("max_tokens", decoding.maxTokens());
         body.put("temperature", decoding.temperature());
         body.put("top_p", decoding.topP());
+        if (seed != null) {
+            body.put("seed", seed);
+        }
         return json.writeValueAsString(body);
     }
 
