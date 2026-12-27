@@ -7,10 +7,10 @@ spring.jackson.property-naming-strategy: SNAKE_CASE
 engine:
   base-url: ${ENGINE_BASE_URL:http://localhost:7001}
   connect-timeout-ms: 3000    # 연결 3초
-  read-timeout-ms: 35000      # 응답 35초 (light 마감 30초보다 조금 길게 — 엔진이 마감을 넘길 때의 안전망)
+  read-timeout-ms: 20000      # 응답 20초 (light 마감 15초보다 조금 길게 — 엔진이 마감을 넘길 때의 안전망)
 
 light:
-  deadline-seconds: 30        # 통계가 끝난 때부터 (Python 칩 DEFAULT_DEADLINE_MS = 30000 그대로)
+  deadline-seconds: 15        # 통계가 끝난 때부터 (C4: 30 → 15)
   cache:                      # 코멘트 캐시. 측정 때 끄려면 ttl: 0s
     ttl: ${CHESS_COMMENT_CACHE_TTL:10m}
     max-size: 1000
