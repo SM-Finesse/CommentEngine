@@ -1,5 +1,4 @@
 # chess 칩이 gateway에 들고 가는 경로. gateway 코드·config-repo는 고치지 않는다
-# app.health: gateway 헬스 모으기가 {"status":"ok"}도 UP으로 본다 (조각 2b) → FastAPI 헬스를 그대로 쓴다
 app.routes:
   chess-api:
     uri: http://localhost:8093
@@ -7,11 +6,11 @@ app.routes:
       - /chess/api/**
 
 app.health:
-  chess-api: http://localhost:8093/chess/api/health
+  chess-api: http://localhost:8093/actuator/health
 
 ---
-# 컨테이너 안 (docker 프로필)
+# 컨테이너 안 (docker 프로필): 서비스 이름으로 찾고, 헬스는 관리 포트(4004)에 있다 (테트리스 칩과 같음)
 spring.config.activate.on-profile: docker
 
 app.routes.chess-api.uri: http://chess-api:8093
-app.health.chess-api: http://chess-api:8093/chess/api/health
+app.health.chess-api: http://chess-api:4004/actuator/health

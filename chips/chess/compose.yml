@@ -2,7 +2,7 @@
 # 꽂기: .env 의 COMPOSE_FILE 뒤에 :chips/chess/compose.yml  (경로는 레포 루트 기준)
 # 뽑기: 그 부분만 지운다. 본체 파일은 그대로다.
 #
-#   gateway /chess/api/** → chess-api → Lichess
+#   gateway /chess/api/** → chess-api (Java) → Lichess
 #                                     → comment-engine POST /v1/comments/light
 #
 # 생성 서버 주소(comment-engine 의 ENGINE_SERVERS)는 이 칩이 주지 않는다 (본체 docker-compose.yml 이 줌)
@@ -12,22 +12,41 @@ services:
     volumes:
       - ./chips/chess/gateway.yml:/chips/chess/gateway.yml:ro
 
-  # 체스 API. gateway의 /chess/api/** 가 여기로 온다. 밖으로는 열지 않는다
+  # 체스 API (Java). gateway의 /chess/api/** 가 여기로 온다. 밖으로는 열지 않는다
   chess-api:
     build: chips/chess/chess-api
     image: commentengine/chess-api
-    mem_limit: 256m
+    mem_limit: 512m
     environment:
-      - CHESS_ENGINE_URL=http://comment-engine:7001
+      - SPRING_PROFILES_ACTIVE=docker
+      # chess-api 의 application.yml 이 이 두 폴더에서 설정을 읽는다 (테트리스 칩 finesse-api와 같은 방식)
+      - CONFIG_DIR=/config-repo
+      - CHIP_CONFIG_DIR=/chip-config
+      - ENGINE_BASE_URL=http://comment-engine:7001
+      - CHESS_LICHESS_TOKEN=${CHESS_LICHESS_TOKEN:-}
       - TZ=Asia/Seoul
+    volumes:
+      - ./config-repo:/config-repo:ro          # 공통 설정(application.yml)만 본체 것을 같이 읽는다
+      - ./chips/chess/config:/chip-config:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8093/chess/api/health')"]
+      # 본체·테트리스 칩과 같은 헬스체크 (관리 포트 4004의 readiness)
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/localhost/4004 &&
+          printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status":"UP"' <&3
       interval: 5s
       timeout: 3s
       retries: 30
+      start_period: 10s
     depends_on:
       comment-engine:
-        condition: service_started   # 엔진이 죽어도 칩은 뜬다 (engine-request는 살아야 함)
+        condition: service_started   # 엔진이 죽어도 칩은 뜬다 (engine-request·stats는 살아야 함)
+      zipkin:
+        condition: service_started
 
   # 본체 선택 화면에 체스 칩 카드를 꽂는다 (조각 14)
   select-screen:
