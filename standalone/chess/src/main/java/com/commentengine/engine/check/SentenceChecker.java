@@ -1,6 +1,7 @@
 package com.commentengine.engine.check;
 
 import com.commentengine.api.Item;
+import com.commentengine.api.ItemValue;
 import java.lang.Character.UnicodeScript;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -81,12 +82,12 @@ public final class SentenceChecker {
      * 항목이 여러 개면 괄호 안이 어느 항목이든 그 value_text와 같으면 통과다.
      */
     private static boolean numberOk(String text, List<Item> items, TemplateKind kind) {
-        String labels = alternatives(items.stream().map(Item::label));
+        String labels = alternatives(items.stream().flatMap(SentenceChecker::labels));
         if (kind == TemplateKind.SUMMARY && DIGIT.matcher(replace(text, labels)).find()) {
             return false;
         }
         String quotes = items.stream()
-                .map(Item::valueText).filter(v -> v != null && !v.isBlank())
+                .flatMap(SentenceChecker::valueTexts).filter(v -> v != null && !v.isBlank())
                 .map(String::strip).distinct()
                 .sorted(Comparator.comparingInt(String::length).reversed())
                 .map(v -> "\\(\\s*" + Pattern.quote(v) + "\\s*\\)")
@@ -102,12 +103,31 @@ public final class SentenceChecker {
      * direction은 끝 마침표를 뗀 것으로 지운다 (모델이 마침표 없이 따라 쓰거나 괄호 앞에서 끊어도 지워지게).
      */
     private boolean degreeOk(String text, Item item) {
-        String rest = replace(text, alternatives(Stream.of(item.label(), Directions.withoutEndPeriod(item.direction()))));
+        Stream<String> own = Stream.of(item.label(), Directions.withoutEndPeriod(item.direction()));
+        Stream<String> parts = item.multiValue()   // C7: 값마다의 이름 · 방향 문장도 지운다
+                ? item.values().stream().flatMap(v -> Stream.of(v.label(), Directions.withoutEndPeriod(v.direction())))
+                : Stream.empty();
+        String rest = replace(text, alternatives(Stream.concat(own, parts)));
         return !containsAny(rest, settings.forbiddenFor(item.degree()));
     }
 
+    /** C7: 항목 이름 + 다중 값 이름 */
+    private static Stream<String> labels(Item item) {
+        return item.multiValue()
+                ? Stream.concat(Stream.of(item.label()), item.values().stream().map(ItemValue::label))
+                : Stream.of(item.label());
+    }
+
+    /** C7: 항목 값 + 다중 값들 */
+    private static Stream<String> valueTexts(Item item) {
+        return item.multiValue()
+                ? Stream.concat(Stream.of(item.valueText()), item.values().stream().map(ItemValue::valueText))
+                : Stream.of(item.valueText());
+    }
+
     private static boolean charsetOk(String text, List<Item> items) {
-        String rest = replace(text, alternatives(items.stream().flatMap(i -> Stream.of(i.label(), i.valueText()))));
+        String rest = replace(text, alternatives(items.stream()
+                .flatMap(i -> Stream.concat(labels(i), valueTexts(i)))));
         return rest.codePoints().mapToObj(UnicodeScript::of).noneMatch(FOREIGN::contains);
     }
 
