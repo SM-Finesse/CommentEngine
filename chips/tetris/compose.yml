@@ -68,6 +68,8 @@ services:
       - CHIP_CONFIG_DIR=/chip-config
       - ANALYTICS_BASE_URL=http://tetris-analytics:7002
       - ENGINE_BASE_URL=http://comment-engine:7001
+      # 측정용 비교 표현 씨앗 (MSA 논문). 비워 두면 끔 — .env 에 MEASURE_SEED=정수
+      - MEASURE_SEED=${MEASURE_SEED:-}
     volumes:
       - ./config-repo:/config-repo:ro          # 공통 설정(application.yml)만 본체 것을 같이 읽는다
       - ./chips/tetris/config:/chip-config:ro
