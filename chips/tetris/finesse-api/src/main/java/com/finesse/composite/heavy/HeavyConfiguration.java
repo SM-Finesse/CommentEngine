@@ -1,6 +1,7 @@
 package com.finesse.composite.heavy;
 
 import com.finesse.composite.heavy.HeavyEvents.ChapterResult;
+import com.finesse.composite.MeasureSeed;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.nio.file.Path;
@@ -23,10 +24,16 @@ public class HeavyConfiguration {
     private static final Logger log = LoggerFactory.getLogger(HeavyConfiguration.class);
 
     @Bean
-    HeavyChapters heavyChapters(@Value("${heavy.chapters-file}") String file) {
+    HeavyChapters heavyChapters(@Value("${heavy.chapters-file}") String file,
+                                @Value("${measure.seed:}") String measureSeed) {
         HeavyChapterBook book = HeavyChapterBook.load(Path.of(file));
         log.info("heavy 챕터 사전 {} — 챕터 {}개", book.version(), book.chapters().size());
-        return new HeavyChapters(book, new Random()); // java.util.Random은 여러 스레드가 같이 써도 된다
+        Long seed = MeasureSeed.parse(measureSeed);
+        if (seed != null) {
+            log.warn("measure.seed={}: heavy 비교 표현을 (씨앗, 유저, 통계 시각, 챕터)로 고름 (측정용)", seed);
+        }
+        // java.util.Random은 여러 스레드가 같이 써도 된다. 측정용 씨앗이 있으면 요청마다 새로 만든다
+        return new HeavyChapters(book, new Random(), seed);
     }
 
     /** 챕터 key → ok 결과 (ok만 넣는다 — HeavyStream) */

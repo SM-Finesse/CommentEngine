@@ -4,6 +4,7 @@ import com.commentengine.api.EngineContext;
 import com.commentengine.api.Item;
 import com.commentengine.api.Section;
 import com.commentengine.api.SectionRequest;
+import com.finesse.composite.MeasureSeed;
 import com.finesse.composite.heavy.HeavyChapterBook.Chapter;
 import com.finesse.composite.heavy.HeavyChapterBook.ChapterItem;
 import com.finesse.composite.heavy.HeavyDirections.Direction;
@@ -32,12 +33,23 @@ public final class HeavyChapters {
     private final HeavyChapterBook book;
     private final HeavyDirections directions;
     private final RandomGenerator random;
+    /** 측정용 난수 씨앗 (measure.seed). null이면 {@link #random}을 같이 씀 */
+    private final Long measureSeed;
 
     /** @param random 비교 기준 표현을 고를 때 쓴다 (시험에서는 씨앗을 고정) */
     public HeavyChapters(HeavyChapterBook book, RandomGenerator random) {
+        this(book, random, null);
+    }
+
+    /**
+     * @param measureSeed 측정용 씨앗. 있으면 비교 표현을 (씨앗, 유저, 통계 시각, 챕터)로 고른다 —
+     *                    챕터를 부르는 순서 · 동시 요청과 상관없이 같은 입력이면 같은 표현
+     */
+    public HeavyChapters(HeavyChapterBook book, RandomGenerator random, Long measureSeed) {
         this.book = book;
         this.directions = new HeavyDirections(book.ranges());
         this.random = random;
+        this.measureSeed = measureSeed;
     }
 
     public HeavyChapterBook book() {
@@ -86,16 +98,20 @@ public final class HeavyChapters {
         if (items.isEmpty()) {
             return Optional.empty();
         }
-        String phrase = chapter.compare() ? pickPhrase() : null;
+        String phrase = chapter.compare() ? pickPhrase(chapter.key(), stats) : null;
         String example = "playstyle".equals(chapter.key()) ? PlaystyleExample.build(playstyle, phrase) : null;
         Section section = new Section(chapter.key(), chapter.title(), description(chapter, phrase, example));
         EngineContext context = new EngineContext(book.context().name(), book.context().rules());
         return Optional.of(new SectionRequest(context, section, List.copyOf(items), deadlineMs));
     }
 
-    private String pickPhrase() {
+    private String pickPhrase(String chapterKey, StatsResponse stats) {
         List<String> phrases = book.comparePhrases();
-        return phrases.get(random.nextInt(phrases.size()));
+        RandomGenerator r = measureSeed == null || stats == null
+                ? random
+                : MeasureSeed.random(measureSeed, "heavy", stats.username(), String.valueOf(stats.updatedAt()),
+                        chapterKey);
+        return phrases.get(r.nextInt(phrases.size()));
     }
 
     /**
