@@ -31,6 +31,8 @@ import org.springframework.stereotype.Service;
  *   <li>코멘트 캐시(열쇠 = 유저명@시간 규칙@수집 시각)에 없으면 만든다: 콜드스타트·고른 지표 0개는 엔진을 부르지 않는다</li>
  *   <li>엔진이 못 만든 항목·요약은 칩 대체 문장으로 채우고, 대체 문장이 섞인 응답은 캐시에 남기지 않는다</li>
  * </ol>
+ * {@code light.cache.coalesce=false}(측정용, 기본 true)면 코멘트 캐시를 거치지 않는다: 같은 열쇠의 동시 요청도 하나로 합치지 않고
+ * 요청마다 엔진을 부르며, 결과도 남기지 않는다 (테트리스 칩과 같은 스위치, MSA 논문 S3).
  */
 @Service("chessCommentService")
 public class CommentService {
@@ -50,15 +52,21 @@ public class CommentService {
     private final long deadlineMs;
     private final int reliableSampleGames;
     private final AsyncCache<String, Computed> cache;
+    private final boolean coalesce;
 
     public CommentService(StatsService stats, EngineClient engine, ChessConfiguration.ChessProperties properties,
                           @Value("${light.deadline-seconds}") long deadlineSeconds,
                           @Value("${light.cache.ttl}") Duration ttl,
-                          @Value("${light.cache.max-size}") long maxSize) {
+                          @Value("${light.cache.max-size}") long maxSize,
+                          @Value("${light.cache.coalesce:true}") boolean coalesce) {
         this.stats = stats;
         this.engine = engine;
         this.deadlineMs = deadlineSeconds * 1000;
         this.reliableSampleGames = properties.calc().reliableSampleGames();
+        this.coalesce = coalesce;
+        if (!coalesce) {
+            log.warn("light.cache.coalesce=false: 캐시·동시 요청 합치기 끔 (측정용)");
+        }
         this.cache = Caffeine.newBuilder()
                 .expireAfterWrite(ttl)
                 .maximumSize(maxSize)
@@ -69,6 +77,9 @@ public class CommentService {
     public ChessCommentResponse light(String username, String perf) {
         ChessAnalysisOutcome outcome = stats.analyze(username, perf);
         long statsDone = System.nanoTime();
+        if (!coalesce) {
+            return compute(outcome, statsDone).response(); // 측정용: 합치지도 남기지도 않음
+        }
         String key = username.toLowerCase(Locale.ROOT) + "@" + outcome.meta().perf() + "@" + outcome.meta().collectedAt();
         CompletableFuture<Computed> f = cache.get(key, (k, executor) ->
                 CompletableFuture.supplyAsync(() -> compute(outcome, statsDone), executor));

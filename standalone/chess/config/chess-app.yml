@@ -11,6 +11,7 @@ light:
   cache:                      # 코멘트 캐시. 측정 때 끄려면 ttl: 0s
     ttl: ${CHESS_COMMENT_CACHE_TTL:10m}
     max-size: 1000
+    coalesce: true            # 같은 열쇠의 동시 요청을 엔진 호출 하나로 합친다. 측정(S3)에서만 false (LIGHT_CACHE_COALESCE)
 
 stats:
   cache:                      # 통계 캐시. 측정 때는 세션보다 길게 (예: 6h)
