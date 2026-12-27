@@ -2,6 +2,7 @@ package com.commentengine.engine.prompt;
 
 import com.commentengine.api.EngineContext;
 import com.commentengine.api.Item;
+import com.commentengine.api.ItemValue;
 import com.commentengine.api.Section;
 import com.commentengine.engine.Message;
 import com.commentengine.engine.check.Directions;
@@ -90,6 +91,9 @@ public final class PromptBuilder {
         v.put("label", nullToEmpty(item.label()));
         v.put("meaning", nullToEmpty(item.meaning()));
         v.put("value_text", nullToEmpty(item.valueText()));
+        // C7: 다중 값 항목은 value_text가 없을 수 있다 → 괄호째 뺀다
+        v.put("value_paren", item.valueText() == null || item.valueText().isBlank()
+                ? "" : " (" + item.valueText().strip() + ")");
         v.put("direction", Directions.withoutEndPeriod(item.direction()));
         return v;
     }
@@ -102,6 +106,25 @@ public final class PromptBuilder {
         List<String> lines = new ArrayList<>();
         for (Item item : items) {
             lines.add(fill(t, "item_line", t.itemLine(), itemValues(item)));
+            if (item.multiValue()) {
+                lines.add(valueLines(t, item));
+            }
+        }
+        return String.join("\n", lines);
+    }
+
+    /** C7: 다중 값 항목의 값마다 value_line 한 줄 (입력 순서대로) */
+    private static String valueLines(Template t, Item item) {
+        if (t.valueLine() == null) {
+            throw new IllegalStateException(t.kind() + " 틀에 value_line 이 없음 (다중 값 항목 " + item.key() + ")");
+        }
+        List<String> lines = new ArrayList<>();
+        for (ItemValue value : item.values()) {
+            Map<String, String> v = new HashMap<>();
+            v.put("value_label", nullToEmpty(value.label()));
+            v.put("value_text", nullToEmpty(value.valueText()));
+            v.put("value_direction", Directions.withoutEndPeriod(value.direction()));
+            lines.add(fill(t, "value_line", t.valueLine(), v));
         }
         return String.join("\n", lines);
     }

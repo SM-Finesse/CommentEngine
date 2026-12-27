@@ -77,6 +77,7 @@ public final class PromptTemplates {
                 f.string("system", true),
                 f.string("user", true),
                 f.string("item_line", false),
+                f.string("value_line", false),
                 f.map("degree_rules", false).stringMap(),
                 f.map("reliability_rules", false).stringMap());
     }
