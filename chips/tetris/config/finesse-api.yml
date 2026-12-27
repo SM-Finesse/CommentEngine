@@ -11,10 +11,10 @@ analytics:
 engine:
   base-url: ${ENGINE_BASE_URL:http://localhost:7001}
   connect-timeout-ms: 3000    # 연결 3초
-  read-timeout-ms: 45000      # 응답 45초 (light 마감 40초보다 조금 길게 — 엔진이 마감을 넘길 때의 안전망)
+  read-timeout-ms: 25000      # 응답 25초 (light 마감 20초보다 조금 길게 — 엔진이 마감을 넘길 때의 안전망)
 
 light:
-  deadline-seconds: 40        # 통계가 끝난 때부터 (모놀리식 app.endpoint.light-seconds)
+  deadline-seconds: 20        # 통계가 끝난 때부터 (C4: 40 → 20)
   metrics-file: ${CHIP_CONFIG_DIR:../config}/light-metrics.json
   cache:
     ttl: 10m
