@@ -48,9 +48,11 @@ degree_rules:
   mid: "- '~하는 편입니다', '~하는 흐름입니다'처럼 방향만 담담하게 씁니다. '뚜렷하게', '크게'는 쓰지 말고, 값이 0이 아니므로 '같은 수준', '비슷합니다'도 쓰지 마세요."
   zero: "- 값이 0이므로 '같은 수준입니다'로 씁니다."
 
-# {{reliability_rule}} 에 들어가는 줄. 없는 값(moderate·sufficient)은 빈 줄 → 줄째 지움
+# {{reliability_rule}} 에 들어가는 줄. 없는 값(sufficient)은 빈 줄 → 줄째 지움
+# moderate는 C6 (sentence만 — summary · section은 엔진이 insufficient만 읽음)
 reliability_rules:
   insufficient: "- 아직 기록이 적다는 단서('아직 기록이 적어', '지금까지의 기록으로는')를 붙이고 단정하지 마세요."
+  moderate: "- '지금까지의 기록으로는'처럼 짧은 단서를 문장 앞에 붙이세요. '아직 기록이 적어'는 쓰지 마세요."
 
 # 7b DEGREE 검사 — degree 별로 문장에 있으면 실패 (label·direction 글자는 빼고 봄)
 # 원본 validation.py _INTENSIFIERS, light_comment.py _VAGUE
