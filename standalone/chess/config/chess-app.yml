@@ -7,7 +7,7 @@ spring.application.name: chess-app
 spring.jackson.property-naming-strategy: SNAKE_CASE
 
 light:
-  deadline-seconds: 30        # 통계가 끝난 때부터 (Python 칩 DEFAULT_DEADLINE_MS = 30000 그대로)
+  deadline-seconds: 15        # 통계가 끝난 때부터 (C4: 30 → 15)
   cache:                      # 코멘트 캐시. 측정 때 끄려면 ttl: 0s
     ttl: ${CHESS_COMMENT_CACHE_TTL:10m}
     max-size: 1000
